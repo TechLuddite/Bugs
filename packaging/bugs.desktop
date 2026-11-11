@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Bugs
+Comment=Reopen the Bugs agent overlay
+Exec=bugs-open
+Icon=bugs-moth
+Terminal=false
+Categories=Utility;
+Keywords=Bugs;Agent;Status;Overlay;
+StartupNotify=false

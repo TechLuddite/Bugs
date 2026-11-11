@@ -1,0 +1,3 @@
+#!/bin/sh
+# Reopen the Bugs overlay after End without changing the saved startup preference.
+exec systemctl --user start bugs-overlay.service

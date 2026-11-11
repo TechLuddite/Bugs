@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""List or read the person's saved Bugs reports for the connected agent.
+
+Calls bugs-report on the overlay's machine, locally by default or through an
+existing SSH alias with --host. Listing returns metadata only. Adapted from
+the Odin 2 Portal project's scripts/portal-reports.py.
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+REPORT_ID = r'\d{8}T\d{6}Z-[a-f0-9]{12}'
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('id', nargs='?', help='read one report; otherwise list metadata only')
+    p.add_argument('--host', default=os.environ.get('BUGS_HOST', ''),
+                   help='SSH alias of the overlay machine (default: this machine, or $BUGS_HOST)')
+    p.add_argument('--connection', default=os.environ.get('BUGS_CONNECTION') or 'default',
+                   help='connection id on the overlay machine (default: "default", or $BUGS_CONNECTION)')
+    a = p.parse_args(argv)
+    if a.id and not re.fullmatch(REPORT_ID, a.id):
+        p.error('invalid report ID')
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,31}', a.connection):
+        p.error('invalid connection id')
+    args = (['read', a.id] if a.id else ['list']) + ['--connection', a.connection]
+    if a.host:
+        cmd = ['ssh', a.host, ' '.join(['~/.local/bin/bugs-report'] + [shlex.quote(x) for x in args])]
+    else:
+        cmd = [str(Path.home() / '.local/bin/bugs-report')] + args
+    out = subprocess.check_output(cmd, text=True, timeout=15)
+    print(json.dumps(json.loads(out), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

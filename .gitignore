@@ -1,0 +1,23 @@
+# Local conversations, attachments, connection settings and test evidence
+/private/
+/runtime/
+/state/
+/reports/
+/attachments/
+/backups/
+/artifacts/
+/config.local.*
+*.local.json
+.env
+.env.*
+*.key
+*.pem
+*.log
+
+# Build and interpreter output
+/build/
+/dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.techluddite.bugs",
+  "name": "Bugs",
+  "version": "0.1.0",
+  "author": "TechLuddite",
+  "license": "MIT",
+  "description": "Human and agent message overlay: status, questions and replies between you and your coding agents.",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "src/ui/Service.qml"
+  }
+}

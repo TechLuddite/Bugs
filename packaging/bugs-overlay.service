@@ -1,0 +1,13 @@
+[Unit]
+Description=Visible Bugs agent progress dashboard
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/bugs-overlay
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

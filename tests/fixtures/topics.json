@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "topics": [
+  {
+   "label": "Firefox HTTPS errors",
+   "pattern": "\\b(firefox|tls|certificates?|https (?:errors?|warnings?))\\b",
+   "aliases": [
+    "firefox",
+    "firefox security"
+   ],
+   "strong": true
+  },
+  {
+   "label": "Feed and acknowledgements",
+   "pattern": "\\b(feed|ack|acknowledg\\w*|consolidat\\w*|topics?|group(?:ing|ed)? messages)\\b",
+   "aliases": [
+    "topic grouping",
+    "acknowledgements"
+   ]
+  },
+  {
+   "label": "Joystick lights",
+   "pattern": "\\b(rgb|leds?|joystick|rings?|brightness|lights? off|apply colou?r)\\b",
+   "aliases": [
+    "led brightness",
+    "leds",
+    "lights"
+   ]
+  },
+  {
+   "label": "Power and cooling",
+   "pattern": "\\b(fan|power|governors?|cpu|gpu|ufs|hot|heat|saver|save mode)\\b",
+   "aliases": [
+    "cooling",
+    "power",
+    "power and cooling controls"
+   ]
+  },
+  {
+   "label": "Desktop link",
+   "pattern": "\\b(bridge|connection|disconnect\\w*)\\b",
+   "weak": true
+  },
+  {
+   "label": "Bluetooth controls",
+   "pattern": "\\b(bluetooth|blueman|bluez)\\b",
+   "aliases": [
+    "bluetooth",
+    "blueman"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Post agent status or a question to the Bugs overlay, or read the reply.
+
+Writes $XDG_RUNTIME_DIR/bugs-agent-status.json on the overlay's machine,
+locally by default or through an existing SSH alias with --host. Reads
+bugs-agent-answer.json with --read-answer. A --connection other than
+"default" uses bugs-agent-status-<id>.json and bugs-agent-answer-<id>.json.
+Adapted from the Odin 2 Portal project's scripts/portal-status.py.
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+import uuid
+
+ID = re.compile(r'[a-z0-9][a-z0-9-]{0,31}')
+
+STATUSES = ('idle', 'working', 'action', 'pause')
+
+# Runs on the overlay's machine. Reads one JSON request from stdin.
+REMOTE = r'''
+import json, os, sys
+from pathlib import Path
+req = json.load(sys.stdin)
+run = Path(os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid())
+suffix = "" if req["connection"] == "default" else "-" + req["connection"]
+if req["op"] == "read":
+    p = run / ("bugs-agent-answer%s.json" % suffix)
+    print(p.read_text().strip() if p.exists() else "null")
+else:
+    p = run / ("bugs-agent-status%s.json" % suffix)
+    q = p.with_name(p.name + ".new")
+    fd = os.open(q, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(json.dumps(req["state"]) + "\n")
+    q.replace(p)
+'''
+
+
+def build_state(a, parser):
+    if not a.task or not a.progress:
+        parser.error('task and progress are required')
+    if a.choice and not a.ask:
+        parser.error('choices require --ask')
+    if len(a.choice) > 8 or any(not c or len(c) > 180 for c in a.choice):
+        parser.error('use up to eight short choices')
+    status = a.status or ('action' if a.ask else 'working')
+    if a.ask and status not in ('action', 'pause'):
+        parser.error('instructions require action or pause status')
+    if status in ('action', 'pause') and not a.ask:
+        parser.error('action/pause status requires --ask instructions')
+    state = dict(task=a.task, progress=a.progress, status=status,
+                 instructions=a.ask, needs_user=bool(a.ask),
+                 visible=not a.hide, updated_at=time.time())
+    if a.collapse or a.expand:
+        state['expanded'] = a.expand
+    if a.choice:
+        state.update(question_id=uuid.uuid4().hex, choices=a.choice)
+    return state
+
+
+def run(host, request):
+    cmd = [sys.executable, '-c', REMOTE] if not host else \
+        ['ssh', host, 'python3', '-c', shlex.quote(REMOTE)]
+    return subprocess.run(cmd, input=json.dumps(request), text=True,
+                          check=True, capture_output=True, timeout=30).stdout
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('task', nargs='?')
+    p.add_argument('progress', nargs='?')
+    p.add_argument('--host', default=os.environ.get('BUGS_HOST', ''),
+                   help='SSH alias of the overlay machine (default: this machine, or $BUGS_HOST)')
+    p.add_argument('--connection', default=os.environ.get('BUGS_CONNECTION') or 'default',
+                   help='connection id on the overlay machine (default: "default", or $BUGS_CONNECTION)')
+    p.add_argument('--ask', default='', help='instructions or a question for the person')
+    p.add_argument('--choice', action='append', default=[], help='reply choice, up to eight')
+    p.add_argument('--status', choices=STATUSES,
+                   help='idle and working: carry on; action: small task for the person; pause: stop and return to the agent')
+    p.add_argument('--hide', action='store_true')
+    view = p.add_mutually_exclusive_group()
+    view.add_argument('--collapse', action='store_true')
+    view.add_argument('--expand', action='store_true')
+    p.add_argument('--read-answer', action='store_true', help='print the saved answer JSON, or null')
+    a = p.parse_args(argv)
+    if not ID.fullmatch(a.connection):
+        p.error('connection id must be lowercase letters, digits or hyphens, up to 32')
+    if a.read_answer:
+        sys.stdout.write(run(a.host, dict(op='read', connection=a.connection)))
+        return 0
+    state = build_state(a, p)
+    run(a.host, dict(op='write', state=state, connection=a.connection))
+    if a.choice:
+        print('Question posted:', state['question_id'])
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

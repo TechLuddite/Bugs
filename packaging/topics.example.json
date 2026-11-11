@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "topics": [
+  {
+   "label": "Power and cooling",
+   "pattern": "\\b(fan|power|cpu|gpu|heat)\\b",
+   "aliases": [
+    "cooling"
+   ]
+  },
+  {
+   "label": "Browser certificates",
+   "pattern": "\\b(tls|certificates?|https)\\b",
+   "strong": true
+  },
+  {
+   "label": "Connection",
+   "pattern": "\\b(bridge|connection|disconnect\\w*)\\b",
+   "weak": true
+  }
+ ]
+}

@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Private local issue/feature queue. UI requests arrive as bounded JSON on stdin."""
+import argparse
+from datetime import datetime, timezone
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bugs_connections as connections_config  # noqa: E402
+
+LIMIT = 32768
+
+
+def private_directory(path):
+    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if path.is_symlink() or path.stat().st_uid != os.getuid():
+        raise ValueError('Unsafe report directory')
+    path.chmod(0o700)
+    return path
+
+
+def atomic_json(path, value):
+    fd, name = tempfile.mkstemp(prefix='.write-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as out:
+            json.dump(value, out, ensure_ascii=False, indent=2)
+            out.write('\n')
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(name, path)
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+def content(value):
+    if not isinstance(value, dict):
+        raise ValueError('Expected a report')
+    body, kind = value.get('body', ''), value.get('kind', 'prompt')
+    if not isinstance(body, str) or len(body.encode('utf-8')) > LIMIT:
+        raise ValueError('Report is too long (32 KB maximum)')
+    if kind not in ('issue', 'feature', 'prompt'):
+        raise ValueError('Choose Message, Issue or Feature request')
+    return dict(body=body, kind=kind)
+
+
+def report_connection(item):
+    return item.get('connection', connections_config.DEFAULT)
+
+
+def operate(root, action, value=None, capture=None, connection=connections_config.DEFAULT, connections=None):
+    root = private_directory(root)
+    if action == 'connections':
+        return dict(ok=True, connections=connections if connections is not None else connections_config.load())
+    if connections is not None:
+        connections_config.require(connection, connections)
+    elif not connections_config.valid_id(connection):
+        raise ValueError('Invalid connection')
+    if connection == connections_config.DEFAULT:
+        own = root
+    else:
+        private_directory(root / 'connections')
+        own = private_directory(connections_config.state_root(root, connection))
+    if action == 'load':
+        path = root / 'draft.json'
+        return dict(ok=True, draft=content(json.loads(path.read_text())) if path.exists() else content({}))
+    if action == 'save':
+        atomic_json(root / 'draft.json', content(value))
+        return dict(ok=True)
+    reports = private_directory(root / 'reports')
+    clear_draft = True
+    response_record = None
+    if action == 'respond':
+        conversation = json.loads((own / 'conversation.json').read_text())
+        question = value.get('question_id') if isinstance(value, dict) else None
+        choice = value.get('choice') if isinstance(value, dict) else None
+        if not isinstance(question, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,160}', question):
+            raise ValueError('Invalid topic question')
+        if not 0 <= time.time() - conversation.get('heartbeat', 0) < 20:
+            raise ValueError('Desktop link is stale; open Message to reply instead')
+        card = next((m for m in conversation.get('messages', []) if m.get('question_id') == question), None)
+        if card is None or not isinstance(choice, str) or choice not in card.get('choices', []):
+            raise ValueError('This topic question has changed')
+        answers_path = own / 'topic-answers.json'
+        answers = json.loads(answers_path.read_text()).get('items', {}) if answers_path.exists() else {}
+        if question in answers:
+            raise ValueError('An answer was already submitted for this question')
+        response_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ-') + uuid.uuid4().hex[:12]
+        answers[question] = dict(choice=choice, report_id=response_id, status='submitting', updated_at=datetime.now(timezone.utc).isoformat())
+        answers = dict(list(answers.items())[-1000:])
+        # Persist intent before publishing; ambiguous interruption cannot send twice.
+        atomic_json(answers_path, dict(items=answers))
+        response_record = (answers_path, answers, question, response_id)
+        value = dict(kind='prompt', body='Topic: ' + card.get('label', 'Desktop') + '\nQuestion: ' + card.get('text', '') + '\nSelected: ' + choice)
+        action, clear_draft = 'submit', False
+    if action == 'ack':
+        identities = value.get('ids', [value.get('id', '')]) if isinstance(value, dict) else []
+        if (not isinstance(identities, list) or not 1 <= len(identities) <= 100
+            or any(not isinstance(identity, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,160}', identity) for identity in identities)):
+            raise ValueError('Invalid feed item')
+        path = own / 'acknowledged.json'
+        items = json.loads(path.read_text()).get('items', {}) if path.exists() else {}
+        for identity in identities:
+            items[identity] = datetime.now(timezone.utc).isoformat()
+        items = dict(sorted(items.items(), key=lambda pair: pair[1], reverse=True)[:1000])
+        atomic_json(path, dict(items=items))
+        return dict(ok=True, ids=identities)
+    if action == 'bridge':
+        if not isinstance(value, dict) or not isinstance(value.get('messages', []), list):
+            raise ValueError('Invalid conversation summary')
+        messages = value.get('messages', [])
+        if len(messages) > 12 or any(not isinstance(m, dict) or not isinstance(m.get('text'), str)
+                                     or len(m['text']) > 1200 for m in messages):
+            raise ValueError('Conversation summary exceeded limits')
+        atomic_json(own / 'conversation.json', value)
+        return dict(ok=True)
+    if action == 'receipt':
+        if not isinstance(value, dict) or not re.fullmatch(r'\d{8}T\d{6}Z-[a-f0-9]{12}', value.get('id', '')):
+            raise ValueError('Invalid report receipt')
+        path = reports / value['id'] / 'report.json'
+        if not path.is_file() or report_connection(json.loads(path.read_text())) != connection:
+            raise ValueError('Unknown submitted report')
+        if value.get('status') not in {'received', 'delivered', 'reviewed', 'backlogged', 'resolved', 'uncertain'}:
+            raise ValueError('Invalid receipt status')
+        if not isinstance(value.get('reply', ''), str) or len(value.get('reply', '')) > 2000:
+            raise ValueError('Reply exceeded limits')
+        if 'topic' in value and (not isinstance(value['topic'], str) or not 1 <= len(value['topic']) <= 80):
+            raise ValueError('Invalid receipt topic')
+        choices = value.get('choices', [])
+        if not isinstance(choices, list) or len(choices) > 6 or any(not isinstance(c, str) or not 1 <= len(c) <= 80 for c in choices) or len(set(choices)) != len(choices):
+            raise ValueError('Invalid topic choices')
+        atomic_json(path.with_name('receipt.json'), dict(value, updated_at=datetime.now(timezone.utc).isoformat()))
+        return dict(ok=True)
+    if action == 'inbox':
+        result = []
+        for path in sorted(reports.glob('*/report.json'), reverse=True):
+            item = json.loads(path.read_text())
+            if report_connection(item) != connection:
+                continue
+            if len(result) == 50:
+                break
+            receipt = path.with_name('receipt.json')
+            item['receipt'] = json.loads(receipt.read_text()) if receipt.exists() else {}
+            result.append(item)
+        ack = own / 'acknowledged.json'
+        answers = own / 'topic-answers.json'
+        return dict(ok=True, reports=result, acknowledged=list(json.loads(ack.read_text()).get('items', {})) if ack.exists() else [],
+                    answered=list(json.loads(answers.read_text()).get('items', {})) if answers.exists() else [])
+    if action == 'list':
+        result = []
+        for path in sorted(reports.glob('*/report.json')):
+            item = json.loads(path.read_text())
+            if report_connection(item) == connection:
+                result.append({key: item[key] for key in ('id', 'kind', 'created_at', 'screen')})
+        return dict(ok=True, reports=result)
+    if action != 'submit':
+        raise ValueError('Unknown report action')
+    report = content(value)
+    if not report['body'].strip():
+        raise ValueError('Write or dictate a report first')
+    with_screen = value.get('screen', False)
+    if not isinstance(with_screen, bool):
+        raise ValueError('Invalid screen option')
+    identity = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ-') + uuid.uuid4().hex[:12]
+    if response_record:
+        identity = response_record[3]
+    pending = Path(tempfile.mkdtemp(prefix='.pending-', dir=reports))
+    try:
+        if with_screen:
+            if capture is None:
+                capture = lambda target: subprocess.run(['grim', str(target)], check=True, timeout=12,
+                                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            capture(pending / 'screen.png')
+            if not (pending / 'screen.png').is_file() or (pending / 'screen.png').stat().st_size == 0:
+                raise ValueError('Screenshot failed; your draft is retained')
+            (pending / 'screen.png').chmod(0o600)
+        report.update(id=identity, created_at=datetime.now(timezone.utc).isoformat(),
+                      screen='screen.png' if with_screen else None, destination='local-development-queue',
+                      connection=connection)
+        if response_record:
+            report.update(reply_to_topic=card.get('label', 'Desktop'), reply_to_question=response_record[2])
+        atomic_json(pending / 'report.json', report)
+        pending.rename(reports / identity)
+    finally:
+        if pending.exists():
+            shutil.rmtree(pending)
+    # Do not clear the draft until both report and optional image are committed.
+    if clear_draft:
+        atomic_json(root / 'draft.json', content({}))
+    if response_record:
+        answers_path, answers, question, _ = response_record
+        answers[question]['status'] = 'submitted'
+        atomic_json(answers_path, dict(items=answers))
+    return dict(ok=True, id=identity, screen=with_screen)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=('load', 'save', 'submit', 'list', 'read', 'inbox', 'receipt', 'bridge', 'ack', 'respond', 'connections'))
+    parser.add_argument('id', nargs='?')
+    parser.add_argument('--feed-ids', nargs='+')
+    parser.add_argument('--connection', default=connections_config.DEFAULT)
+    args = parser.parse_args()
+    configured = connections_config.load()
+    root = private_directory(Path.home() / '.local/state/bugs-reports')
+    fd = os.open(root / '.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if args.action == 'read':
+            if not args.id or not re.fullmatch(r'\d{8}T\d{6}Z-[a-f0-9]{12}', args.id):
+                raise ValueError('Invalid report ID')
+            connections_config.require(args.connection, configured)
+            result = json.loads((root / 'reports' / args.id / 'report.json').read_text())
+            if report_connection(result) != args.connection:
+                raise ValueError('Unknown submitted report')
+        else:
+            value = (dict(ids=args.feed_ids) if args.feed_ids else dict(id=args.id)) if args.action == 'ack' else None
+            if args.action in ('save', 'submit', 'receipt', 'bridge', 'respond'):
+                raw = sys.stdin.buffer.readline(LIMIT * 6 + 1024)
+                if not raw.endswith(b'\n'):
+                    raise ValueError('Report request is too large')
+                value = json.loads(raw)
+            result = operate(root, args.action, value, connection=args.connection, connections=configured)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        message = str(error) if isinstance(error, ValueError) else 'Could not save report; your draft is retained'
+        print(json.dumps(dict(ok=False, error=message)))
+        raise SystemExit(1)

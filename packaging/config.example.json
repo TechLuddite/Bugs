@@ -1,0 +1,8 @@
+{
+  "host": "bugs-client",
+  "connection": "default",
+  "thread": "existing-conversation-id",
+  "cwd": "/path/to/workspace",
+  "since": "2026-11-04T00:00:00Z",
+  "state": "/path/to/private/bugs-relay/delivery.json"
+}

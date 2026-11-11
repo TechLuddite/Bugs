@@ -1,0 +1,43 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.local/share/bugs-relay/bugs_claude_hook.py --connection portal --event session-start",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.local/share/bugs-relay/bugs_claude_hook.py --connection portal --event prompt",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.local/share/bugs-relay/bugs_claude_hook.py --connection portal --event stop",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.local/share/bugs-relay/bugs_claude_hook.py --connection portal --event watch",
+            "asyncRewake": true,
+            "timeout": 3600
+          }
+        ]
+      }
+    ]
+  }
+}

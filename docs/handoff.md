@@ -1,0 +1,44 @@
+# Status
+
+Current state of Bugs 0.1.0, written 2026-11-10. Agent-written and not
+separately human reviewed.
+
+## Done for v0.1
+
+- Several named connections (`src/bugs_connections.py`,
+  `~/.config/bugs/connections.json`) with per-connection status, feed,
+  acknowledgments and answers. `default` keeps the original single-connection
+  paths.
+- The overlay shows a connection selector, follows the chosen connection, and
+  names the reply destination in the composer with a picker. A question
+  waiting on another connection marks the bubble and that connection's name
+  with `?`.
+- The Claude Code adapter `src/bridge/bugs_claude_hook.py`, with example hooks
+  in `packaging/claude-code/`. The Codex relay `src/bridge/bugs_bridge.py`.
+- The moth in the collapsed bubble, with the status ring and a corner status
+  glyph.
+- The repository root is an Omarchy plugin, and `install.py` handles the
+  overlay and agent roles, update, recover, disable, enable and status.
+
+## Verification
+
+- 71 pure fixtures pass (command in the README).
+- The isolated QML fixture `tests/check_dashboard.py` and the plugin lifecycle
+  check `tests/check_lifecycle.py` pass on a private headless sway, the latter
+  with the real Omarchy shell.
+- The maintainer has used the overlay on an AYN Odin 2 Portal since
+  2026-11-10, with a Codex CLI session and a Claude Code session on a desktop
+  over SSH. The Claude Code prompt, turn-end and session-start hooks and Codex
+  delivery were observed working there.
+
+Not yet observed: `asyncRewake` waking a fully idle Claude Code session, and an
+install from the public repository with `omarchy plugin add`.
+
+## Open work
+
+1. Observe an idle Claude Code session woken by the watcher.
+2. Install from the public repository on a clean machine and record the
+   result.
+3. Decide the open items in [decisions](decisions.md): movement beyond drag,
+   notifications, the message and acknowledgment contract, directory roles and
+   per-connection appearance.
