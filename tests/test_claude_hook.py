@@ -148,6 +148,61 @@ class Hook(unittest.TestCase):
             state.write_text(json.dumps(data))
         self.assertEqual(hook.watch(args, store, sleep=replaced), (0, '', ''))
 
+    def fake_proc(self, processes):
+        """processes: {pid: (comm, parent, start, cmdline)} as a fake /proc tree."""
+        proc = Path(self.temp.name) / 'proc'
+        for pid, (comm, parent, start, cmdline) in processes.items():
+            d = proc / str(pid)
+            d.mkdir(parents=True, exist_ok=True)
+            (d / 'comm').write_text(comm + '\n')
+            fields = ['S', str(parent)] + ['0'] * 17 + [str(start)] + ['0'] * 5
+            (d / 'stat').write_text('%d (%s) %s\n' % (pid, comm, ' '.join(fields)))
+            (d / 'cmdline').write_text(cmdline)
+        return proc
+
+    def test_session_is_the_nearest_claude_ancestor_and_reused_pids_do_not_count(self):
+        proc = self.fake_proc({30: ('python3', 20, 9, ''), 20: ('sh', 10, 8, ''), 10: ('claude', 1, 7, 'claude')})
+        session = hook.find_session(30, proc)
+        self.assertEqual(session, dict(pid=10, start=7))
+        self.assertTrue(hook.session_alive(session, proc))
+        self.assertFalse(hook.session_alive(dict(pid=10, start=6), proc))
+        self.assertFalse(hook.session_alive(dict(pid=11, start=7), proc))
+        self.assertIsNone(hook.find_session(20, self.fake_proc({20: ('sh', 1, 1, '')})))
+
+    def test_delivery_is_live_only_with_a_turn_or_a_running_watcher(self):
+        proc = self.fake_proc({40: ('python3', 1, 5, 'python3\0bugs_claude_hook.py\0--event\0watch'),
+                               41: ('python3', 1, 5, 'python3\0other.py')})
+        self.assertEqual(hook.delivery(dict(task_status='active'), proc), 'live')
+        self.assertEqual(hook.delivery(dict(task_status='idle', watcher='40-1'), proc), 'live')
+        self.assertEqual(hook.delivery(dict(task_status='idle', watcher='41-1'), proc), 'next-turn')
+        self.assertEqual(hook.delivery(dict(task_status='idle', watcher=None), proc), 'next-turn')
+
+    def test_expired_watcher_reports_next_turn(self):
+        self.event('session-start')
+        self.event('watch', None, '--interval', '0.01', '--max-seconds', '0.03')
+        feed = json.loads((self.own / 'conversation.json').read_text())
+        self.assertEqual(feed['delivery'], 'next-turn')
+        self.assertIsNone(json.loads((self.home / '.local/state/bugs-claude/portal.json').read_text())['watcher'])
+
+    def test_presence_heartbeats_open_sessions_only_and_never_delivers(self):
+        self.event('session-start')
+        identity = self.submit('queued while idle')
+        base = self.home / '.local/state/bugs-claude'
+        state = base / 'portal.json'
+        data = json.loads(state.read_text())
+        data.update(session=dict(pid=10, start=7, host=''), task_status='idle', watcher=None)
+        state.write_text(json.dumps(data))
+        conversation = self.own / 'conversation.json'
+        conversation.unlink()
+        self.assertEqual(hook.presence_once(base, self.fake_proc({10: ('claude', 1, 8, 'claude')})), [])
+        self.assertFalse(conversation.exists())
+        self.assertEqual(hook.presence_once(base, self.fake_proc({10: ('claude', 1, 7, 'claude')})), ['portal'])
+        feed = json.loads(conversation.read_text())
+        self.assertLess(abs(feed['heartbeat'] - __import__('time').time()), 10)
+        self.assertEqual(feed['delivery'], 'next-turn')
+        self.assertNotIn(identity, json.loads(state.read_text())['delivery'])
+        self.assertIn('queued while idle', json.loads(self.event('prompt')[1])['hookSpecificOutput']['additionalContext'])
+
     def test_failure_is_quiet_and_does_not_block(self):
         state = Path(self.temp.name) / 'state.json'
         state.symlink_to(Path(self.temp.name) / 'elsewhere.json')

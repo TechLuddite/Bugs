@@ -68,6 +68,9 @@ ShellRoot {
           dashboard.conversation = {heartbeat: Date.now()/1000 - 60, messages: []}
         } else if (step === 2) {
           check(dashboard.kind === "offline", "expired heartbeat must not drift to working")
+          dashboard.conversation = {heartbeat: Date.now()/1000, messages: [], delivery: "next-turn"}
+          check(dashboard.waitsForTurn && dashboard.headingTagline.indexOf("delivers on next prompt") > 0 &&
+            dashboard.headingTagline.length < 80, "an idle session without a watcher says messages wait")
           dashboard.conversation = {heartbeat: Date.now()/1000,messages:[]}
           dashboard.state = {status:"idle"}
           dashboard.expanded = false

@@ -16,8 +16,10 @@ Roles and commands:
   agent     On a machine where an agent runs: link bugs-status and bugs-inbox,
             link the relay into ~/.local/share/bugs-relay and install
             bugs-relay.service (started only when ~/.config/bugs-relay.json
-            exists). With --claude-settings, merge the Claude Code hooks into
-            that settings file. Runs from any checkout.
+            exists), and start bugs-claude-presence.service, which keeps
+            the heartbeat of open Claude Code sessions. With
+            --claude-settings, merge the Claude Code hooks into that
+            settings file. Runs from any checkout.
   update    omarchy plugin update, then copy the new overlay QML to
             build/ui-<commit>/, which the running plugin loads from. The shell
             keeps compiled QML per path, so a new path is what loads new code.
@@ -48,6 +50,7 @@ OVERLAY_TOOLS = ('bugs-report', 'bugs_connections.py', 'bugs-ui-state', 'bugs-ov
                  'bugs-status', 'bugs-inbox')
 AGENT_TOOLS = ('bugs-status', 'bugs-inbox')
 HOOK = 'bugs_claude_hook.py'
+PRESENCE = 'bugs-claude-presence.service'
 ID = re.compile(r'[a-z0-9][a-z0-9-]{0,31}')
 
 
@@ -141,7 +144,11 @@ class Installer:
         self.place_link(self.home / '.local/share/bugs-relay', self.root / 'src/bridge')
         units = self.home / '.config/systemd/user'
         self.place_file(units / 'bugs-relay.service', (self.root / 'packaging/bugs-relay.service').read_text())
+        self.place_file(units / PRESENCE, (self.root / 'packaging' / PRESENCE).read_text())
         self.run('systemctl', '--user', 'daemon-reload')
+        # Idle unless a Claude Code session with the Bugs hooks is running.
+        self.run('systemctl', '--user', 'enable', '--now', PRESENCE)
+        self.run('systemctl', '--user', 'restart', PRESENCE)
         if (self.home / '.config/bugs-relay.json').exists():
             self.run('systemctl', '--user', 'enable', '--now', 'bugs-relay.service')
             self.run('systemctl', '--user', 'restart', 'bugs-relay.service')
@@ -231,6 +238,7 @@ class Installer:
                    else ('file' if p.exists() else None) for name in OVERLAY_TOOLS},
             overlay=self.run('systemctl', '--user', 'is-active', 'bugs-overlay.service', check=False).stdout.strip(),
             relay=self.run('systemctl', '--user', 'is-active', 'bugs-relay.service', check=False).stdout.strip(),
+            presence=self.run('systemctl', '--user', 'is-active', PRESENCE, check=False).stdout.strip(),
         ), indent=2))
 
 

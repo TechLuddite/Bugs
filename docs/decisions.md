@@ -32,6 +32,12 @@ The maintainer chose these on 2026-11-10 when the release scope was set.
 | Moth behavior | Static and dragged, short flight on events, free flight | Static icon, dragged into place | No autonomous movement or looping animation in v0.1, which also avoids the compositor cost seen on the Portal. Movement and fullscreen rules stay open for a later release. |
 | Project license | MIT, GPL-3.0, Apache-2.0 | MIT | Matches Omarchy and the existing MIT notice on `src/ui/`. |
 
+## Decisions after v0.1
+
+| Date | Question | Options considered | Choice | Reason and consequence |
+| --- | --- | --- | --- | --- |
+| 2026-11-12 | Claude Code connection between turns | Accept queueing after the watcher expires (O1), wake the session with a keepalive turn every 55 minutes (O2), a native push channel into the session (O3) | O1, with a presence service | The maintainer keeps one Claude Code and one Codex session open on the desktop and opens the overlay on the Portal when needed. `bugs-claude-presence` keeps the connection shown as connected while the Claude Code process runs, and the overlay says when a message waits for the next prompt. O2 spends a model turn per hour and O3 is unverified, so both wait. Test: an idle session past 3300 s stays connected and shows the waiting state, and closing it shows offline. |
+
 ## Open decisions
 
 - Movement beyond drag, and treatment of fullscreen applications (after v0.1).

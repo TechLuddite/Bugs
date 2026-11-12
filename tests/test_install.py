@@ -140,6 +140,8 @@ class Install(unittest.TestCase):
         self.installer(fake).agent(host='odin2', connection='claude')
         self.assertEqual(Path(os.readlink(self.home / '.local/share/bugs-relay')), self.checkout / 'src/bridge')
         self.assertFalse(fake.ran('systemctl', '--user', 'enable', '--now', 'bugs-relay.service'))
+        self.assertTrue(fake.ran('systemctl', '--user', 'enable', '--now', 'bugs-claude-presence.service'))
+        self.assertTrue((self.home / '.config/systemd/user/bugs-claude-presence.service').is_file())
         printed = json.loads(self.output[-1])
         self.assertIn('--connection claude --host odin2 --event watch', printed['hooks']['Stop'][0]['hooks'][1]['command'])
         (self.home / '.config/bugs-relay.json').write_text('{}')

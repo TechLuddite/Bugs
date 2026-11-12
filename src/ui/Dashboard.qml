@@ -71,7 +71,10 @@ Item {
   readonly property bool bridgeFresh: !!conversation.heartbeat && clock - conversation.heartbeat < 20
   readonly property bool statusFresh: !!state.updated_at && clock - state.updated_at < 90
   readonly property string headingTitle: "Bugs"
-  readonly property string headingTagline: currentName + (bridgeFresh ? " connected · updates below" : " offline · messages queued")
+  // "next-turn": the session is open but idle with no watcher, so a message waits for its next prompt.
+  readonly property bool waitsForTurn: bridgeFresh && conversation.delivery === "next-turn"
+  readonly property string headingTagline: currentName + (!bridgeFresh ? " offline · messages queued" :
+    waitsForTurn ? " connected · idle, delivers on next prompt" : " connected · updates below")
   property bool expanded: false
   property bool confirmingClose: false
   readonly property bool composing: report.editing

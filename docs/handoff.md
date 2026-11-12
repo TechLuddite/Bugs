@@ -34,6 +34,12 @@ separately human reviewed.
 Not yet observed: `asyncRewake` waking a fully idle Claude Code session, and an
 install from the public repository with `omarchy plugin add`.
 
+## Since v0.1
+
+- 2026-11-12: `bugs-claude-presence` keeps an open Claude Code session shown as
+  connected, and the overlay says when a message waits for the next prompt.
+  75 pure fixtures and the QML fixture pass. Not yet observed on the Portal.
+
 ## Open work
 
 1. Observe an idle Claude Code session woken by the watcher.

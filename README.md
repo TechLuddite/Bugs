@@ -102,7 +102,18 @@ another machine.
 
 Each message and question answer is recorded as delivered under a lock before
 it is handed to Claude, so a message reaches the session once even when the
-watcher and the turn-end hook race. The agent posts progress and questions with
+watcher and the turn-end hook race.
+
+The hooks also record the Claude Code process that ran them. The
+`bugs-claude-presence` user service, installed by `install.py agent`, keeps the
+heartbeat of each connection whose Claude Code process is still running, and
+stops when that process exits, so an open session stays connected while it
+works and after its watcher expires. It never claims or delivers a message.
+Each published conversation says whether a message is taken now (a running
+turn or a waiting watcher) or waits for the next prompt, and the overlay shows
+"connected · idle, delivers on next prompt" for the second case.
+
+The agent posts progress and questions with
 `bugs-status --connection <id>`. The record is
 `~/.local/state/bugs-claude/<connection>.json`. A hook failure prints one line
 on stderr and exits 0, so it never stops the session.
@@ -166,7 +177,7 @@ never removed.
 PYTHONPATH=src/bridge python3 -m unittest tests/test_status.py tests/test_reports.py tests/test_bridge.py tests/test_attachment.py tests/test_connections.py tests/test_claude_hook.py tests/test_install.py
 ```
 
-71 pure fixtures pass as of 2026-11-10. The QML fixture runs the real overlay on
+75 pure fixtures pass as of 2026-11-12. The QML fixture runs the real overlay on
 a private headless sway with a fake home, runtime and helper:
 
 ```sh
