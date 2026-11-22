@@ -101,6 +101,9 @@ Item {
     pressed: drag.pressed, hovered: drag.containsMouse})
   readonly property var headerGeometry: ({endX: endButton.x, endWidth: endButton.width,
     width: endButton.parent.width, endText: endButton.text})
+  readonly property var placement: ({left: window.panelLeft, top: window.panelTop, handleX: window.handleX,
+    handleY: window.handleY, bubbleLeft: window.bubbleLeft, bubbleTop: window.bubbleTop,
+    width: window.width, height: window.height, screenWidth: window.screenW, screenHeight: window.screenH})
   function applyState(raw) {
     try {
       var next = JSON.parse(raw)
@@ -246,8 +249,27 @@ Item {
     implicitWidth: root.expanded ? Math.min(Theme.Style.space(root.composing ? 720 : 520), (screen?.width || 720) - 16) : 64
     implicitHeight: root.expanded ? Math.max(1, Math.min(details.implicitHeight + Theme.Style.spacing.popupPadding * 2,
       root.composing ? root.availableHeight - 16 : (screen?.height || 720) - 76)) : 64
-    margins.left: 8 + root.positionX * Math.max(0, (screen?.width || 720) - width - 16)
-    margins.top: root.composing ? 8 : 38 + root.positionY * Math.max(0, (screen?.height || 720) - height - 46)
+    // positionX and positionY place the collapsed bubble. The expanded panel
+    // puts its Collapse button on the bubble's centre, clamped to the screen,
+    // so a press on either control leaves the other one under the pointer.
+    readonly property real screenW: screen?.width || 720
+    readonly property real screenH: screen?.height || 720
+    readonly property real bubbleLeft: 8 + root.positionX * Math.max(0, screenW - 80)
+    readonly property real bubbleTop: 38 + root.positionY * Math.max(0, screenH - 110)
+    readonly property real handleX: Theme.Style.spacing.popupPadding + collapseButton.x + collapseButton.width / 2
+    readonly property real handleY: Theme.Style.spacing.popupPadding + collapseButton.y + collapseButton.height / 2
+    readonly property real panelLeft: !root.expanded ? bubbleLeft
+      : Math.max(8, Math.min(bubbleLeft + 32 - handleX, screenW - width - 8))
+    readonly property real panelTop: !root.expanded ? bubbleTop : root.composing ? 8
+      : Math.max(38, Math.min(bubbleTop + 32 - handleY, screenH - height - 8))
+    // Moves the bubble's place to the centre of a control that was just pressed.
+    function anchorTo(item) {
+      var p = item.mapToItem(null, item.width / 2, item.height / 2)
+      root.positionX = Math.max(0, Math.min(1, (panelLeft + p.x - 40) / Math.max(1, screenW - 80)))
+      root.positionY = Math.max(0, Math.min(1, (panelTop + p.y - 70) / Math.max(1, screenH - 110)))
+    }
+    margins.left: panelLeft
+    margins.top: panelTop
     color: "transparent"
     WlrLayershell.namespace: "bugs-agent-dashboard"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -357,11 +379,12 @@ Item {
             }
             Ui.Button {
               id: collapseButton
+              objectName: "collapseButton"
               height: statusHeader.controlHeight
               text: root.composing ? "Back to status" : "Collapse"
               foreground: Theme.Color.popups.text
               bordered: true
-              onClicked: root.toggle()
+              onClicked: { window.anchorTo(collapseButton); root.toggle() }
             }
             Ui.Button {
               text: "Message"
@@ -390,17 +413,12 @@ Item {
             visible: root.expanded && root.confirmingClose && !root.composing
             width: parent.width
             spacing: Theme.Style.spacing.sm
-            Label { width: parent.width; text: "End the status overlay?" }
+            // Right-aligned, so the confirmation sits directly below End.
+            Label { width: parent.width; text: "End the status overlay?"; horizontalAlignment: Text.AlignRight }
             Flow {
               width: parent.width
               spacing: Theme.Style.spacing.sm
-              Ui.Button {
-                objectName: "cancelCloseDashboardButton"
-                text: "Cancel"
-                foreground: Theme.Color.popups.text
-                bordered: true
-                onClicked: root.confirmingClose = false
-              }
+              layoutDirection: Qt.RightToLeft
               Ui.Button {
                 objectName: "confirmCloseDashboardButton"
                 text: "End overlay"
@@ -408,6 +426,13 @@ Item {
                 bordered: true
                 enabled: !shutdown.running
                 onClicked: root.closeDashboard()
+              }
+              Ui.Button {
+                objectName: "cancelCloseDashboardButton"
+                text: "Cancel"
+                foreground: Theme.Color.popups.text
+                bordered: true
+                onClicked: root.confirmingClose = false
               }
             }
           }
@@ -565,8 +590,8 @@ Item {
       onPressAndHold: moving = true
       onPositionChanged: mouse => {
         if (!moving) return
-        var maxX = Math.max(1, (window.screen?.width || 720) - window.width - 16)
-        var maxY = Math.max(1, (window.screen?.height || 720) - window.height - 46)
+        var maxX = Math.max(1, window.screenW - 80)
+        var maxY = Math.max(1, window.screenH - 110)
         root.positionX = Math.max(0, Math.min(1, root.positionX + (mouse.x - originX) / maxX))
         root.positionY = Math.max(0, Math.min(1, root.positionY + (mouse.y - originY) / maxY))
       }

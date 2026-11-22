@@ -17,6 +17,8 @@ First release.
 - Codex relay to one conversation per connection over the Codex app-server
   control socket, with delivery receipts and replies grouped by turn.
 - Optional topic rules in `~/.config/bugs/topics.json` for grouping the feed.
+- The expanded panel opens with Collapse on the bubble's place, Collapse
+  leaves the bubble under the press, and the End confirmation sits below End.
 - Local and SSH transport for the agent-side commands `bugs-status` and
   `bugs-inbox`.
 - Omarchy plugin package with `install.py` for install, update, recover,

@@ -59,6 +59,16 @@ ShellRoot {
           check(dashboard.headerGeometry.endText === "End", "rename Close to End")
           check(Math.abs(dashboard.headerGeometry.endX + dashboard.headerGeometry.endWidth - dashboard.headerGeometry.width) < 1,
             "End must stay at the far right of the header")
+          var place = dashboard.placement
+          var wantLeft = Math.max(8, Math.min(place.bubbleLeft + 32 - place.handleX, place.screenWidth - place.width - 8))
+          check(place.handleX > 0 && Math.abs(place.left - wantLeft) < 1, "the expanded panel puts Collapse on the bubble's place")
+          check(place.left >= 8 && place.left + place.width <= place.screenWidth - 8 + 1, "the expanded panel stays on screen")
+          findChoice(dashboard, [], "closeDashboardButton").clicked()
+          var confirm = findChoice(dashboard, [], "confirmCloseDashboardButton")
+          check(dashboard.confirmingClose && !!confirm, "End asks before ending")
+          check(Math.abs(confirm.x + confirm.width - confirm.parent.width) < 1, "the confirmation sits below End at the right edge")
+          findChoice(dashboard, [], "cancelCloseDashboardButton").clicked()
+          check(!dashboard.confirmingClose, "Cancel withdraws the confirmation")
           var choice = findChoice(dashboard, [])
           check(!!choice, "contextual choices must render beside ACK")
           choice.clicked()
@@ -110,6 +120,20 @@ ShellRoot {
           dashboard.closeReport()
         } else if (step === 5) {
           check(!dashboard.composing && !dashboard.expanded, "restore the user's collapsed view")
+          var rest = dashboard.placement
+          check(Math.abs(rest.left - rest.bubbleLeft) < 1 && Math.abs(rest.top - rest.bubbleTop) < 1, "the bubble sits at its stored place")
+          dashboard.positionX = 1
+          dashboard.positionY = 1
+          dashboard.expanded = true
+        } else if (step === 6) {
+          var edge = dashboard.placement
+          check(edge.left + edge.width <= edge.screenWidth - 8 + 1 && edge.top + edge.height <= edge.screenHeight - 8 + 1,
+            "a bubble at the far corner expands inside the screen")
+          var pressX = edge.left + edge.handleX, pressY = edge.top + edge.handleY
+          findChoice(dashboard, [], "collapseButton").clicked()
+          var after = dashboard.placement
+          check(!dashboard.expanded && Math.abs(after.left + 32 - pressX) < 2 && Math.abs(after.top + 32 - pressY) < 2,
+            "Collapse leaves the bubble under the press")
           console.log("DASHBOARD_BRIDGE_OK")
           Qt.quit()
         }

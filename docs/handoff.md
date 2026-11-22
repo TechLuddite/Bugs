@@ -40,6 +40,13 @@ install from the public repository with `omarchy plugin add`.
   connected, and the overlay says when a message waits for the next prompt.
   75 pure fixtures and the QML fixture pass. Not yet observed on the Portal.
 
+- 2026-11-22: the expanded panel places its Collapse button on the bubble's
+  stored place, and Collapse or Back to status moves that place to the press,
+  so the next control is under the pointer. The End confirmation is
+  right-aligned below End. 75 pure fixtures and the QML fixture pass,
+  including new placement checks. Deployed to the Portal, not yet assessed
+  there by the maintainer.
+
 ## Open work
 
 1. Observe an idle Claude Code session woken by the watcher.
