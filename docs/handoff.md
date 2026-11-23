@@ -52,7 +52,10 @@ install from the public repository with `omarchy plugin add`.
   the composer and its text, and the bubble reopens the composer with the
   editor focused. The composer's Back button returns to the status view, which
   the old Back to status label used to do. The QML fixture passes with new
-  checks for the position and the retained text. Not deployed to the Portal.
+  checks for the position and the retained text. Deployed to the Portal the
+  same day into `io.github.techluddite.bugs.local-20261123a`, with the previous
+  directory kept under `~/.local/state/bugs-deploy/20261123T232409Z/`. Not yet
+  assessed on the device.
 
 ## Open work
 
