@@ -47,6 +47,13 @@ install from the public repository with `omarchy plugin add`.
   including new placement checks. Deployed to the Portal, not yet assessed
   there by the maintainer.
 
+- 2026-11-23: Collapse sits just left of End and is always shown in the
+  expanded panel. While a message is open it collapses to the bubble and keeps
+  the composer and its text, and the bubble reopens the composer with the
+  editor focused. The composer's Back button returns to the status view, which
+  the old Back to status label used to do. The QML fixture passes with new
+  checks for the position and the retained text. Not deployed to the Portal.
+
 ## Open work
 
 1. Observe an idle Claude Code session woken by the watcher.

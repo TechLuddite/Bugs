@@ -100,7 +100,8 @@ Item {
   readonly property var hitGeometry: ({width: drag.width, height: drag.height, visible: drag.visible,
     pressed: drag.pressed, hovered: drag.containsMouse})
   readonly property var headerGeometry: ({endX: endButton.x, endWidth: endButton.width,
-    width: endButton.parent.width, endText: endButton.text})
+    width: endButton.parent.width, endText: endButton.text,
+    collapseX: collapseButton.x, collapseWidth: collapseButton.width, gap: Theme.Style.spacing.sm})
   readonly property var placement: ({left: window.panelLeft, top: window.panelTop, handleX: window.handleX,
     handleY: window.handleY, bubbleLeft: window.bubbleLeft, bubbleTop: window.bubbleTop,
     width: window.width, height: window.height, screenWidth: window.screenW, screenHeight: window.screenH})
@@ -118,7 +119,14 @@ Item {
       String(positionX), String(positionY), expanded ? "1" : "0"]
     save.running = true
   }
-  function toggle() { confirmingClose = false; if (composing) report.close(); else { expanded = !expanded; remember() } }
+  // Collapsing while a message is open keeps the composer and its text. The
+  // stored expanded state is left alone then, since it describes the status view.
+  function toggle() {
+    confirmingClose = false
+    expanded = !expanded
+    if (!composing) remember()
+    else if (expanded) report.focusEditor()
+  }
   onExpandedChanged: if (!expanded) confirmingClose = false
   onEnabledByUserChanged: { if (!enabledByUser) confirmingClose = false; else listConnections.running = true }
   Process {
@@ -273,7 +281,7 @@ Item {
     color: "transparent"
     WlrLayershell.namespace: "bugs-agent-dashboard"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: root.composing && !report.captureHidden ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: root.composing && root.expanded && !report.captureHidden ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     Ui.Button {
       id: bubble
@@ -361,7 +369,7 @@ Item {
             readonly property real controlHeight: Math.max(Theme.Style.spacing.controlHeight,
               collapseButton.implicitHeight, statusLabel.implicitHeight + Theme.Style.spacing.controlPaddingY * 2
               + statusBadge.borderTop + statusBadge.borderBottom)
-            width: Math.max(1, parent.width - endButton.width - Theme.Style.spacing.sm)
+            width: Math.max(1, parent.width - endButton.width - collapseButton.width - Theme.Style.spacing.sm * 2)
             spacing: Theme.Style.spacing.sm
             Ui.BorderSurface {
               id: statusBadge
@@ -378,15 +386,6 @@ Item {
               }
             }
             Ui.Button {
-              id: collapseButton
-              objectName: "collapseButton"
-              height: statusHeader.controlHeight
-              text: root.composing ? "Back to status" : "Collapse"
-              foreground: Theme.Color.popups.text
-              bordered: true
-              onClicked: { window.anchorTo(collapseButton); root.toggle() }
-            }
-            Ui.Button {
               text: "Message"
               height: statusHeader.controlHeight
               foreground: Theme.Color.popups.text
@@ -395,6 +394,21 @@ Item {
               onClicked: root.openReport()
             }
           }
+            // Always present, also while a message is open: it collapses to
+            // the bubble, and the bubble reopens the same view.
+            Ui.Button {
+              id: collapseButton
+              anchors.right: endButton.left
+              anchors.rightMargin: Theme.Style.spacing.sm
+              anchors.top: parent.top
+              objectName: "collapseButton"
+              height: statusHeader.controlHeight
+              text: "Collapse"
+              foreground: Theme.Color.popups.text
+              bordered: true
+              visible: root.expanded
+              onClicked: { window.anchorTo(collapseButton); root.toggle() }
+            }
             Ui.Button {
               id: endButton
               anchors.right: parent.right

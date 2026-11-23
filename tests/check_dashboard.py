@@ -111,6 +111,15 @@ ShellRoot {
           check(!!portal && portal.enabled, "destination picker offers the other connection")
           portal.clicked()
           check(dashboard.currentConnection === "portal" && title.text === "Message Portal Claude", "picking a destination switches it")
+          var collapse = findChoice(dashboard, [], "collapseButton")
+          var header = dashboard.headerGeometry
+          check(!!collapse && collapse.visible && collapse.text === "Collapse", "Collapse stays available while composing")
+          check(Math.abs(header.collapseX + header.collapseWidth + header.gap - header.endX) < 1, "Collapse sits just left of End")
+          var typed = editor.text
+          collapse.clicked()
+          check(!dashboard.expanded && dashboard.composing, "Collapse keeps the open message")
+          dashboard.toggle()
+          check(dashboard.expanded && dashboard.composing && editor.text === typed, "the bubble returns to the message with its text")
           var submit = findChoice(dashboard, [], "submitButton")
           check(!!submit && submit.enabled, "submit is available")
           submit.clicked()

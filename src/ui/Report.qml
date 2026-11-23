@@ -34,6 +34,7 @@ Column {
     if (!loaded) run("load", {})
     else Qt.callLater(() => editor.forceActiveFocus())
   }
+  function focusEditor() { Qt.callLater(() => editor.forceActiveFocus()) }
   function run(action, value) {
     if (job.running) return false
     operation = action
