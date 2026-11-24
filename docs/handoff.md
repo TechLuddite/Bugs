@@ -64,7 +64,10 @@ install from the public repository with `omarchy plugin add`.
   it when it is too tall to fit below. The left status rail is removed, and
   the whole expanded panel carries the status hue as a 10% tint over the
   theme's popup background. The QML fixture passes with a new placement
-  check. How the tint looks is not yet assessed on the device.
+  check. Deployed to the Portal as
+  `io.github.techluddite.bugs.local-20261123d`, previous directory under
+  `~/.local/state/bugs-deploy/20261124T022119Z/`. How the tint looks is not yet
+  assessed on the device.
 
 ## Open work
 
