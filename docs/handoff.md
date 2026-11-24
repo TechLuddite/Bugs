@@ -47,16 +47,18 @@ install from the public repository with `omarchy plugin add`.
   including new placement checks. Deployed to the Portal, not yet assessed
   there by the maintainer.
 
-- 2026-11-23: Collapse sits just left of End and is always shown in the
-  expanded panel. While a message is open it collapses to the bubble and keeps
-  the composer and its text, and the bubble reopens the composer with the
-  editor focused. The composer's Back button returns to the status view, which
-  the old Back to status label used to do. The QML fixture passes with new
-  checks for the position and the retained text. Deployed to the Portal the
-  same day, last into `io.github.techluddite.bugs.local-20261123b` with a
-  separate Back to status button restored in the header, with the previous
-  directory kept under `~/.local/state/bugs-deploy/20261124T003341Z/`. Not yet
-  assessed on the device.
+- 2026-11-23: header controls reworked in four commits. Collapse sits just
+  left of End and is always shown in the expanded panel. While a message is
+  open it collapses to the bubble and keeps the composer and its text, and the
+  bubble reopens the composer with the editor focused. A separate Back to
+  status button is shown at the left of the header while a message is open.
+  The End confirmation replaces Collapse and End in the header, with Cancel
+  where End was, so nothing below the header moves. End also works while a
+  message is open and saves the draft first. Both QML fixtures pass with new
+  checks for each change. Deployed to the Portal as
+  `io.github.techluddite.bugs.local-20261123c`, with the previous directory
+  under `~/.local/state/bugs-deploy/20261124T003639Z/`. Not yet assessed on
+  the device.
 
 ## Open work
 
