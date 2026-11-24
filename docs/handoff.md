@@ -53,8 +53,9 @@ install from the public repository with `omarchy plugin add`.
   editor focused. The composer's Back button returns to the status view, which
   the old Back to status label used to do. The QML fixture passes with new
   checks for the position and the retained text. Deployed to the Portal the
-  same day into `io.github.techluddite.bugs.local-20261123a`, with the previous
-  directory kept under `~/.local/state/bugs-deploy/20261123T232409Z/`. Not yet
+  same day, last into `io.github.techluddite.bugs.local-20261123b` with a
+  separate Back to status button restored in the header, with the previous
+  directory kept under `~/.local/state/bugs-deploy/20261124T003341Z/`. Not yet
   assessed on the device.
 
 ## Open work
