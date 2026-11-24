@@ -63,10 +63,13 @@ ShellRoot {
           var wantLeft = Math.max(8, Math.min(place.bubbleLeft + 32 - place.handleX, place.screenWidth - place.width - 8))
           check(place.handleX > 0 && Math.abs(place.left - wantLeft) < 1, "the expanded panel puts Collapse on the bubble's place")
           check(place.left >= 8 && place.left + place.width <= place.screenWidth - 8 + 1, "the expanded panel stays on screen")
+          var headerHeight = dashboard.headerGeometry.height
           findChoice(dashboard, [], "closeDashboardButton").clicked()
           var confirm = findChoice(dashboard, [], "confirmCloseDashboardButton")
-          check(dashboard.confirmingClose && !!confirm, "End asks before ending")
-          check(Math.abs(confirm.x + confirm.width - confirm.parent.width) < 1, "the confirmation sits below End at the right edge")
+          check(dashboard.confirmingClose && !!confirm && confirm.visible, "End asks before ending")
+          var asking = dashboard.headerGeometry
+          check(asking.confirmInHeader && asking.height === headerHeight, "the confirmation stays in the header and moves nothing below it")
+          check(Math.abs(asking.confirmRight - asking.width) < 1, "Cancel takes End's place at the right edge")
           findChoice(dashboard, [], "cancelCloseDashboardButton").clicked()
           check(!dashboard.confirmingClose, "Cancel withdraws the confirmation")
           var choice = findChoice(dashboard, [])

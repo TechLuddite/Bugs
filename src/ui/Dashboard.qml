@@ -101,7 +101,9 @@ Item {
     pressed: drag.pressed, hovered: drag.containsMouse})
   readonly property var headerGeometry: ({endX: endButton.x, endWidth: endButton.width,
     width: endButton.parent.width, endText: endButton.text,
-    collapseX: collapseButton.x, collapseWidth: collapseButton.width, gap: Theme.Style.spacing.sm})
+    collapseX: collapseButton.x, collapseWidth: collapseButton.width, gap: Theme.Style.spacing.sm,
+    confirmInHeader: confirmRow.parent === endButton.parent && confirmRow.height <= endButton.parent.height,
+    confirmRight: confirmRow.x + confirmRow.width, height: endButton.parent.height})
   readonly property var placement: ({left: window.panelLeft, top: window.panelTop, handleX: window.handleX,
     handleY: window.handleY, bubbleLeft: window.bubbleLeft, bubbleTop: window.bubbleTop,
     width: window.width, height: window.height, screenWidth: window.screenW, screenHeight: window.screenH})
@@ -416,7 +418,7 @@ Item {
               text: "Collapse"
               foreground: Theme.Color.popups.text
               bordered: true
-              visible: root.expanded
+              visible: root.expanded && !confirmRow.visible
               onClicked: { window.anchorTo(collapseButton); root.toggle() }
             }
             Ui.Button {
@@ -428,24 +430,22 @@ Item {
               height: statusHeader.controlHeight
               foreground: Theme.Color.popups.text
               bordered: true
-              visible: root.expanded
-              enabled: !root.composing && !shutdown.running && !root.confirmingClose
+              visible: root.expanded && !confirmRow.visible
+              enabled: !root.composing && !shutdown.running
               onClicked: root.confirmingClose = true
             }
-          }
-          Column {
-            visible: root.expanded && root.confirmingClose && !root.composing
-            width: parent.width
-            spacing: Theme.Style.spacing.sm
-            // Right-aligned, so the confirmation sits directly below End.
-            Label { width: parent.width; text: "End the status overlay?"; horizontalAlignment: Text.AlignRight }
-            Flow {
-              width: parent.width
+            // The confirmation takes the place of Collapse and End, so nothing
+            // below the header moves. Cancel sits where End was pressed.
+            Row {
+              id: confirmRow
+              anchors.right: parent.right
+              anchors.top: parent.top
               spacing: Theme.Style.spacing.sm
-              layoutDirection: Qt.RightToLeft
+              visible: root.expanded && root.confirmingClose && !root.composing
               Ui.Button {
                 objectName: "confirmCloseDashboardButton"
                 text: "End overlay"
+                height: statusHeader.controlHeight
                 foreground: Theme.Color.popups.text
                 bordered: true
                 enabled: !shutdown.running
@@ -454,6 +454,7 @@ Item {
               Ui.Button {
                 objectName: "cancelCloseDashboardButton"
                 text: "Cancel"
+                height: statusHeader.controlHeight
                 foreground: Theme.Color.popups.text
                 bordered: true
                 onClicked: root.confirmingClose = false
