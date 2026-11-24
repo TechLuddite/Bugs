@@ -77,8 +77,8 @@ install from the public repository with `omarchy plugin add`.
   read from `bar.background` in the shell configuration. On the Portal the
   blur rule is in `~/.config/hypr/bugs-glass.lua`, required from
   `hyprland.lua`, and `hyprctl configerrors` is empty. Deployed as
-  `io.github.techluddite.bugs.local-20261123e`, previous directory and both
-  configuration files under `~/.local/state/bugs-deploy/20261124T022427Z/`. A
+  `io.github.techluddite.bugs.local-20261123f`, previous directories and both
+  configuration files under `~/.local/state/bugs-deploy/20261124T022427Z/` and `20261124T022833Z/`. A
   screen capture shows the blur applied. Not yet assessed on the device.
 
 ## Open work
