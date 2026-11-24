@@ -120,6 +120,8 @@ ShellRoot {
           check(Math.abs(header.collapseX + header.collapseWidth + header.gap - header.endX) < 1, "Collapse sits just left of End")
           var back = findChoice(dashboard, [], "backToStatusButton")
           check(!!back && back.visible && back.text === "Back to status", "Back to status stays in the header while composing")
+          var composer = dashboard.placement
+          check(composer.top >= 38 || composer.height > composer.screenHeight - 46, "the composer leaves the system bar clear when it fits below it")
           var end = findChoice(dashboard, [], "closeDashboardButton")
           check(!!end && end.visible && end.enabled, "End works while composing")
           end.clicked()

@@ -57,8 +57,14 @@ install from the public repository with `omarchy plugin add`.
   message is open and saves the draft first. Both QML fixtures pass with new
   checks for each change. Deployed to the Portal as
   `io.github.techluddite.bugs.local-20261123c`, with the previous directory
-  under `~/.local/state/bugs-deploy/20261124T003639Z/`. Not yet assessed on
-  the device.
+  under `~/.local/state/bugs-deploy/20261124T003639Z/`. All four header
+  controls were confirmed working on the device the same day.
+
+- 2026-11-23, later: the composer sits below the system bar and only covers
+  it when it is too tall to fit below. The left status rail is removed, and
+  the whole expanded panel carries the status hue as a 10% tint over the
+  theme's popup background. The QML fixture passes with a new placement
+  check. How the tint looks is not yet assessed on the device.
 
 ## Open work
 

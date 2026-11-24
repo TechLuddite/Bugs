@@ -93,7 +93,7 @@ Item {
   readonly property string bubbleKind: othersNeedYou && kind !== "action" && kind !== "pause" ? "action" : kind
   readonly property color bubbleColor: signals[bubbleKind] || signals.working
   readonly property color tint: Qt.tint(Theme.Color.popups.background,
-    Qt.rgba(signalColor.r, signalColor.g, signalColor.b, expanded ? 0.065 : 0.12))
+    Qt.rgba(signalColor.r, signalColor.g, signalColor.b, expanded ? 0.10 : 0.12))
   readonly property var labels: ({idle: "READY", working: "WORKING", action: "YOUR ACTION NEEDED", pause: "PAUSED", offline: "DISCONNECTED"})
   readonly property var glyphs: ({idle: "✓", working: "…", action: "?", pause: "!", offline: "○"})
   readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR")
@@ -272,7 +272,10 @@ Item {
     readonly property real handleY: Theme.Style.spacing.popupPadding + collapseButton.y + collapseButton.height / 2
     readonly property real panelLeft: !root.expanded ? bubbleLeft
       : Math.max(8, Math.min(bubbleLeft + 32 - handleX, screenW - width - 8))
-    readonly property real panelTop: !root.expanded ? bubbleTop : root.composing ? 8
+    // 38 keeps the panel below the system bar. The composer stays as high as
+    // that allows, and only covers the bar when it is too tall to fit below it.
+    readonly property real panelTop: !root.expanded ? bubbleTop
+      : root.composing ? (height > screenH - 46 ? 8 : 38)
       : Math.max(38, Math.min(bubbleTop + 32 - handleY, screenH - height - 8))
     // Moves the bubble's place to the centre of a control that was just pressed.
     function anchorTo(item) {
@@ -347,13 +350,7 @@ Item {
       radius: Theme.Style.cornerRadius
       color: root.tint
       borderSpec: Theme.Border.surfaceSpec("popups", "border", Theme.Color.popups.border, Theme.Style.normalBorderWidth)
-      // The status accent remains a narrow rail; the theme owns the panel.
-      Rectangle {
-        width: 3
-        anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 1 }
-        radius: Theme.Style.cornerRadius
-        color: root.signalColor
-      }
+      // The whole surface carries the status hue as a light tint over the theme.
       Flickable {
         anchors.fill: parent
         anchors.margins: Theme.Style.spacing.popupPadding
