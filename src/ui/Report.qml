@@ -13,6 +13,8 @@ Column {
   property bool failed: false
   property bool loaded: false
   property real availableHeight: 720
+  // Drawn under the editor so text keeps its contrast on a see-through panel.
+  property color fieldBacking: "transparent"
   property string operation: ""
   property string payload: ""
   property string submittedId: ""
@@ -190,12 +192,13 @@ Column {
       font.family: Theme.Style.font.family
       font.pixelSize: Theme.Style.font.body
       color: Theme.Color.popups.text
-      placeholderTextColor: Theme.Color.muted
+      // From the text color, so it stays readable whatever is behind the panel.
+      placeholderTextColor: Qt.rgba(color.r, color.g, color.b, 0.7)
       selectionColor: Theme.Style.selectionFillFor(color, Theme.Color.accent)
       selectedTextColor: color
       padding: Theme.Style.spacing.controlPaddingX
       background: Ui.BorderSurface {
-        color: Theme.Style.controlFill(editor.activeFocus, editor.hovered, editor.color, Theme.Color.accent)
+        color: Qt.tint(root.fieldBacking, Theme.Style.controlFill(editor.activeFocus, editor.hovered, editor.color, Theme.Color.accent))
         borderSpec: Theme.Border.controlSpec(editor.activeFocus ? "focus" : "normal", editor.color, Theme.Color.accent)
         radius: Theme.Style.cornerRadius
       }

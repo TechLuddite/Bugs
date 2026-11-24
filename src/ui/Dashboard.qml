@@ -101,7 +101,7 @@ Item {
     Qt.rgba(signalColor.r, signalColor.g, signalColor.b, expanded ? 0.10 : 0.12))
   readonly property color tint: glassy ? Qt.rgba(solidTint.r, solidTint.g, solidTint.b, glassAlpha) : solidTint
   readonly property color cardFill: glassy ? Qt.rgba(Theme.Color.popups.background.r, Theme.Color.popups.background.g,
-    Theme.Color.popups.background.b, 0.3) : Theme.Color.popups.background
+    Theme.Color.popups.background.b, 0.45) : Theme.Color.popups.background
   readonly property var labels: ({idle: "READY", working: "WORKING", action: "YOUR ACTION NEEDED", pause: "PAUSED", offline: "DISCONNECTED"})
   readonly property var glyphs: ({idle: "✓", working: "…", action: "?", pause: "!", offline: "○"})
   readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR")
@@ -501,6 +501,7 @@ Item {
             id: report
             width: parent.width
             availableHeight: root.availableHeight
+            fieldBacking: root.glassy ? root.cardFill : "transparent"
             connection: root.currentConnection
             connectionName: root.currentName
             connections: root.connections

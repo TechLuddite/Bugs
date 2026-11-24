@@ -95,6 +95,8 @@ ShellRoot {
           check(dashboard.kind === "idle" && dashboard.composing, "compose a message while connected")
           var editor = findChoice(dashboard, [], "bugsMessageEditor")
           check(!!editor, "message editor must be loaded")
+          check(Math.abs(editor.placeholderTextColor.a - 0.7) < 0.01 && Qt.colorEqual(Qt.rgba(editor.placeholderTextColor.r, editor.placeholderTextColor.g, editor.placeholderTextColor.b, 1), editor.color),
+            "the placeholder is drawn from the text color")
           editor.text = "clipboard-fixture"
           editor.selectAll()
           editor.copy()

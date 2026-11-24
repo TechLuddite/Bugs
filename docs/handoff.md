@@ -70,7 +70,10 @@ install from the public repository with `omarchy plugin add`.
   assessed on the device.
 
 - 2026-11-23, glass: with a glassy Omarchy bar the panel, cards and badge are
-  drawn at 30 to 35% opacity and Hyprland blurs behind them. The setting is
+  drawn see-through (panel 35%, cards and the message editor 45% on top of
+  it) and Hyprland blurs behind them. The placeholder text is drawn from the
+  text color at 70%, since the theme's muted color had a worst-case contrast
+  near 1:1 on glass in all 23 stock themes. The setting is
   read from `bar.background` in the shell configuration. On the Portal the
   blur rule is in `~/.config/hypr/bugs-glass.lua`, required from
   `hyprland.lua`, and `hyprctl configerrors` is empty. Deployed as
