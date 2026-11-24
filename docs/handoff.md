@@ -69,6 +69,15 @@ install from the public repository with `omarchy plugin add`.
   `~/.local/state/bugs-deploy/20261124T022119Z/`. How the tint looks is not yet
   assessed on the device.
 
+- 2026-11-23, glass: with a glassy Omarchy bar the panel, cards and badge are
+  drawn at 30 to 35% opacity and Hyprland blurs behind them. The setting is
+  read from `bar.background` in the shell configuration. On the Portal the
+  blur rule is in `~/.config/hypr/bugs-glass.lua`, required from
+  `hyprland.lua`, and `hyprctl configerrors` is empty. Deployed as
+  `io.github.techluddite.bugs.local-20261123e`, previous directory and both
+  configuration files under `~/.local/state/bugs-deploy/20261124T022427Z/`. A
+  screen capture shows the blur applied. Not yet assessed on the device.
+
 ## Open work
 
 1. Observe an idle Claude Code session woken by the watcher.
