@@ -17,8 +17,14 @@ First release.
 - Codex relay to one conversation per connection over the Codex app-server
   control socket, with delivery receipts and replies grouped by turn.
 - Optional topic rules in `~/.config/bugs/topics.json` for grouping the feed.
-- The expanded panel opens with Collapse on the bubble's place, Collapse
-  leaves the bubble under the press, and the End confirmation sits below End.
+- Collapse sits beside End in the header and also works while a message is
+  open, keeping its text. The End confirmation replaces the two buttons in
+  place, so nothing below the header moves.
+- Colors follow the Omarchy theme with a light tint for the current state.
+  With a glassy Omarchy bar the surfaces are see-through, and blurred once
+  the Hyprland layer rule from the README is set.
+- Topic cards show the topic and ACK on one row, with reply choices under the
+  text they answer.
 - Local and SSH transport for the agent-side commands `bugs-status` and
   `bugs-inbox`.
 - Omarchy plugin package with `install.py` for install, update, recover,

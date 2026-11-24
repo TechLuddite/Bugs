@@ -76,7 +76,7 @@ ShellRoot {
           findChoice(dashboard, [], "cancelCloseDashboardButton").clicked()
           check(!dashboard.confirmingClose, "Cancel withdraws the confirmation")
           var choice = findChoice(dashboard, [])
-          check(!!choice, "contextual choices must render beside ACK")
+          check(!!choice, "contextual choices must render in the topic card")
           choice.clicked()
           check(dashboard.feedMessages.length === 1, "topic card must be visible")
           dashboard.dismissedFeed = {"reply-one": true,"reply-two": true}

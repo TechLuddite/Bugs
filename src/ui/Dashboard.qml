@@ -541,29 +541,15 @@ Item {
                 x: Theme.Style.spacing.md; y: Theme.Style.spacing.md
                 width: parent.width - Theme.Style.spacing.md * 2
                 spacing: Theme.Style.spacing.sm
-                Label { width: parent.width; text: String(modelData.label || "Desktop"); font.pixelSize: Theme.Style.font.caption }
+                // The topic and ACK share one row. Reply choices follow the text they answer.
                 Item {
                   width: parent.width
-                  height: Math.max(ackButton.implicitHeight, topicChoices.implicitHeight)
-                  Flow {
-                    id: topicChoices
+                  height: ackButton.implicitHeight
+                  Label {
+                    anchors.verticalCenter: parent.verticalCenter
                     width: Math.max(1, parent.width - ackButton.width - Theme.Style.spacing.sm)
-                    spacing: Theme.Style.spacing.sm
-                    Repeater {
-                      model: !root.feedAnswers[modelData.question_id] ? (modelData.choices || []) : []
-                      Ui.Button {
-                        required property string modelData
-                        objectName: "feedChoiceButton"
-                        text: modelData
-                        foreground: Theme.Color.popups.text
-                        bordered: true
-                        enabled: root.bridgeFresh && !feedRespond.running
-                        onClicked: {
-                          root.feedPayload = JSON.stringify({question_id: feedCard.parent.modelData.question_id, choice: modelData}) + "\n"
-                          feedRespond.running = true
-                        }
-                      }
-                    }
+                    text: String(modelData.label || "Desktop"); font.pixelSize: Theme.Style.font.caption
+                    elide: Text.ElideRight
                   }
                   Ui.Button {
                     id: ackButton
@@ -579,6 +565,27 @@ Item {
                   }
                 }
                 Label { width: parent.width; text: String(modelData.text || "") }
+                Flow {
+                  id: topicChoices
+                  visible: implicitHeight > 0
+                  width: parent.width
+                  spacing: Theme.Style.spacing.sm
+                  Repeater {
+                    model: !root.feedAnswers[modelData.question_id] ? (modelData.choices || []) : []
+                    Ui.Button {
+                      required property string modelData
+                      objectName: "feedChoiceButton"
+                      text: modelData
+                      foreground: Theme.Color.popups.text
+                      bordered: true
+                      enabled: root.bridgeFresh && !feedRespond.running
+                      onClicked: {
+                        root.feedPayload = JSON.stringify({question_id: feedCard.parent.modelData.question_id, choice: modelData}) + "\n"
+                        feedRespond.running = true
+                      }
+                    }
+                  }
+                }
               }
             }
           }

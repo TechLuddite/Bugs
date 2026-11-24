@@ -79,7 +79,20 @@ install from the public repository with `omarchy plugin add`.
   `hyprland.lua`, and `hyprctl configerrors` is empty. Deployed as
   `io.github.techluddite.bugs.local-20261123f`, previous directories and both
   configuration files under `~/.local/state/bugs-deploy/20261124T022427Z/` and `20261124T022833Z/`. A
-  screen capture shows the blur applied. Not yet assessed on the device.
+  screen capture shows the blur applied. The device owner reported on
+  2026-11-23 that it looks great.
+
+- 2026-11-23, topic cards and screenshots: a topic card now has its topic and
+  ACK on one row and its reply choices under the text, which removes an empty
+  row from cards without choices. The QML check passes. Deployed as
+  `io.github.techluddite.bugs.local-20261123g`, previous directory under
+  `~/.local/state/bugs-deploy/20261124T054126Z/`. The card layout is seen in
+  screen captures and is not yet assessed on the device. The README
+  screenshots in `docs/media/` were captured on the Portal with two temporary
+  demonstration connections and the themes Tokyo Night, Catppuccin Latte and
+  Everforest. The Portal's connection files were restored and match their
+  earlier hashes (`~/.local/state/bugs-shoot/20261124T054030Z/`), and the theme
+  is Tokyo Night again.
 
 ## Open work
 
