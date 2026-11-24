@@ -178,7 +178,9 @@ Item {
     }
   }
   function closeDashboard() {
-    if (!confirmingClose || composing || shutdown.running) return
+    if (!confirmingClose || shutdown.running || report.busy) return
+    // Ending with a message open keeps its text as the saved draft.
+    if (composing) report.close()
     confirmingClose = false
     enabledByUser = false
     shutdown.running = true
@@ -431,7 +433,7 @@ Item {
               foreground: Theme.Color.popups.text
               bordered: true
               visible: root.expanded && !confirmRow.visible
-              enabled: !root.composing && !shutdown.running
+              enabled: !shutdown.running && !report.busy
               onClicked: root.confirmingClose = true
             }
             // The confirmation takes the place of Collapse and End, so nothing
@@ -441,7 +443,7 @@ Item {
               anchors.right: parent.right
               anchors.top: parent.top
               spacing: Theme.Style.spacing.sm
-              visible: root.expanded && root.confirmingClose && !root.composing
+              visible: root.expanded && root.confirmingClose
               Ui.Button {
                 objectName: "confirmCloseDashboardButton"
                 text: "End overlay"
