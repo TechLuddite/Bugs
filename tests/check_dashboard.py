@@ -45,6 +45,9 @@ ShellRoot {
           dashboard.expanded = true
         } else if (step === 1) {
           check(dashboard.kind === "working", "fresh bridge must show activity")
+          check(!dashboard.glassy && dashboard.tint.a === 1, "the panel is solid without a glassy bar")
+          dashboard.glassy = true
+          check(dashboard.tint.a < 0.5 && dashboard.cardFill.a < 0.5, "a glassy bar makes the panel and cards see-through")
           check(dashboard.connections.length === 2 && dashboard.currentConnection === "default", "two connections, default first")
           check(dashboard.headingTagline.indexOf("Desktop Codex") === 0, "tagline names the shown connection")
           check(dashboard.othersNeedYou && dashboard.bubbleKind === "action", "a question on another connection marks the bubble")

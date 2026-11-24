@@ -76,6 +76,17 @@ request on 2026-11-10.
 
 ### Topics
 
+With a glassy Omarchy bar (`"background": "glassy"` under `bar` in
+`~/.config/omarchy/shell.json`) the overlay draws its surfaces see-through.
+Hyprland blurs what is behind them once this rule is in the user's Hyprland
+configuration:
+
+```lua
+hl.layer_rule({ match = { namespace = "^bugs-agent-dashboard$" }, blur = true, ignore_alpha = 0.3 })
+```
+
+Without the rule the overlay is see-through but not blurred.
+
 The overlay feed groups messages and replies into topic cards. By default each
 message keeps its own subject and general replies go to "Desktop progress".
 Optional rules in `~/.config/bugs/topics.json`, on the machine that runs the

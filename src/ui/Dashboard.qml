@@ -92,8 +92,16 @@ Item {
   readonly property color signalColor: signals[kind] || signals.working
   readonly property string bubbleKind: othersNeedYou && kind !== "action" && kind !== "pause" ? "action" : kind
   readonly property color bubbleColor: signals[bubbleKind] || signals.working
-  readonly property color tint: Qt.tint(Theme.Color.popups.background,
+  // Follows the Omarchy bar: with a glassy bar the surfaces are see-through and
+  // Hyprland blurs what is behind them. That needs a blur layer rule for the
+  // bugs-agent-dashboard namespace, see the README.
+  property bool glassy: false
+  readonly property real glassAlpha: 0.35
+  readonly property color solidTint: Qt.tint(Theme.Color.popups.background,
     Qt.rgba(signalColor.r, signalColor.g, signalColor.b, expanded ? 0.10 : 0.12))
+  readonly property color tint: glassy ? Qt.rgba(solidTint.r, solidTint.g, solidTint.b, glassAlpha) : solidTint
+  readonly property color cardFill: glassy ? Qt.rgba(Theme.Color.popups.background.r, Theme.Color.popups.background.g,
+    Theme.Color.popups.background.b, 0.3) : Theme.Color.popups.background
   readonly property var labels: ({idle: "READY", working: "WORKING", action: "YOUR ACTION NEEDED", pause: "PAUSED", offline: "DISCONNECTED"})
   readonly property var glyphs: ({idle: "✓", working: "…", action: "?", pause: "!", offline: "○"})
   readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR")
@@ -149,6 +157,13 @@ Item {
     watchChanges: true
     printErrors: false
     onFileChanged: listConnections.running = true
+  }
+  FileView {
+    path: (Quickshell.env("XDG_CONFIG_HOME") || root.home + "/.config") + "/omarchy/shell.json"
+    watchChanges: true
+    printErrors: false
+    onLoaded: { try { root.glassy = JSON.parse(text()).bar.background === "glassy" } catch (e) { root.glassy = false } }
+    onFileChanged: reload()
   }
   FileView {
     path: root.home + "/.local/state/bugs-overlay/connection.json"
@@ -377,7 +392,7 @@ Item {
               width: statusLabel.implicitWidth + Theme.Style.spacing.controlPaddingX * 2
               height: statusHeader.controlHeight
               radius: Theme.Style.cornerRadius
-              color: Qt.tint(Theme.Color.popups.background, Qt.rgba(root.signalColor.r, root.signalColor.g, root.signalColor.b, 0.13))
+              color: Qt.tint(root.cardFill, Qt.rgba(root.signalColor.r, root.signalColor.g, root.signalColor.b, 0.13))
               borderSpec: Theme.Border.controlSpec("normal", Theme.Color.popups.text, Theme.Color.accent)
               Label {
                 id: statusLabel
@@ -518,7 +533,7 @@ Item {
               width: details.width
               height: feedCard.implicitHeight + Theme.Style.spacing.md * 2
               radius: Theme.Style.cornerRadius
-              color: Theme.Color.popups.background
+              color: root.cardFill
               borderSpec: Theme.Border.surfaceSpec("popups", "border", Theme.Color.popups.border, Theme.Style.normalBorderWidth)
               Column {
                 id: feedCard
