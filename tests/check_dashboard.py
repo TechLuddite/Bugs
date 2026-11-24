@@ -115,6 +115,8 @@ ShellRoot {
           var header = dashboard.headerGeometry
           check(!!collapse && collapse.visible && collapse.text === "Collapse", "Collapse stays available while composing")
           check(Math.abs(header.collapseX + header.collapseWidth + header.gap - header.endX) < 1, "Collapse sits just left of End")
+          var back = findChoice(dashboard, [], "backToStatusButton")
+          check(!!back && back.visible && back.text === "Back to status", "Back to status stays in the header while composing")
           var typed = editor.text
           collapse.clicked()
           check(!dashboard.expanded && dashboard.composing, "Collapse keeps the open message")

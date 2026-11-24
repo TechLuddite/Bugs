@@ -386,6 +386,16 @@ Item {
               }
             }
             Ui.Button {
+              objectName: "backToStatusButton"
+              text: "Back to status"
+              height: statusHeader.controlHeight
+              foreground: Theme.Color.popups.text
+              bordered: true
+              visible: root.composing
+              enabled: !report.busy
+              onClicked: root.closeReport()
+            }
+            Ui.Button {
               text: "Message"
               height: statusHeader.controlHeight
               foreground: Theme.Color.popups.text
