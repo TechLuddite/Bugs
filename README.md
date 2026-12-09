@@ -91,9 +91,9 @@ The overlay's machine lists its connections in `~/.config/bugs/connections.json`
 
 ```json
 {"version": 1, "connections": [
-  {"id": "agy", "name": "Desktop Antigravity", "color": "#58a6ff", "agent": "antigravity"},
-  {"id": "claude", "name": "Desktop Claude", "color": "#d97a4a", "agent": "claude-code"},
-  {"id": "default", "name": "Desktop Codex", "color": "#4a90d9", "agent": "codex"}]}
+  {"id": "agy", "name": "Antigravity", "color": "#58a6ff", "agent": "antigravity"},
+  {"id": "claude", "name": "Claude", "color": "#d97a4a", "agent": "claude-code"},
+  {"id": "default", "name": "Codex", "color": "#4a90d9", "agent": "codex"}]}
 ```
 
 `agent` is `antigravity`, `claude-code`, `codex` or `other`. Reports share one store and each

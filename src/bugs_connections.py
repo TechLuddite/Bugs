@@ -3,9 +3,9 @@
 The overlay's machine reads ~/.config/bugs/connections.json:
 
     {"version": 1, "connections": [
-        {"id": "agy", "name": "Desktop Antigravity", "color": "#58a6ff", "agent": "antigravity"},
-        {"id": "claude", "name": "Desktop Claude", "color": "#d97a4a", "agent": "claude-code"},
-        {"id": "default", "name": "Desktop Codex", "color": "#4a90d9", "agent": "codex"}]}
+        {"id": "agy", "name": "Antigravity", "color": "#58a6ff", "agent": "antigravity"},
+        {"id": "claude", "name": "Claude", "color": "#d97a4a", "agent": "claude-code"},
+        {"id": "default", "name": "Codex", "color": "#4a90d9", "agent": "codex"}]}
 
 Without the file there is one connection, "default". The first entry is the
 composer's initial destination.
