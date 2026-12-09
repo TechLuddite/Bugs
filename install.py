@@ -51,6 +51,8 @@ OVERLAY_TOOLS = ('bugs-report', 'bugs_connections.py', 'bugs-ui-state', 'bugs-ov
 AGENT_TOOLS = ('bugs-status', 'bugs-inbox')
 HOOK = 'bugs_claude_hook.py'
 PRESENCE = 'bugs-claude-presence.service'
+AGY_HOOK = 'bugs_agy_hook.py'
+AGY_PRESENCE = 'bugs-agy-presence.service'
 ID = re.compile(r'[a-z0-9][a-z0-9-]{0,31}')
 
 
@@ -135,7 +137,7 @@ class Installer:
         self.enable()
         self.save_record(dict(self.record(), role='overlay', head=self.git('rev-parse', 'HEAD'), installed_at=self.stamp))
 
-    def agent(self, host='', connection='default', claude_settings=None):
+    def agent(self, host='', connection='default', claude_settings=None, agy_hooks_path=None):
         if not ID.fullmatch(connection):
             raise SystemExit('Invalid connection id')
         if host.startswith('-'):
@@ -145,10 +147,13 @@ class Installer:
         units = self.home / '.config/systemd/user'
         self.place_file(units / 'bugs-relay.service', (self.root / 'packaging/bugs-relay.service').read_text())
         self.place_file(units / PRESENCE, (self.root / 'packaging' / PRESENCE).read_text())
+        self.place_file(units / AGY_PRESENCE, (self.root / 'packaging' / AGY_PRESENCE).read_text())
         self.run('systemctl', '--user', 'daemon-reload')
-        # Idle unless a Claude Code session with the Bugs hooks is running.
+        # Idle unless a Claude Code or Antigravity session with Bugs hooks is running.
         self.run('systemctl', '--user', 'enable', '--now', PRESENCE)
         self.run('systemctl', '--user', 'restart', PRESENCE)
+        self.run('systemctl', '--user', 'enable', '--now', AGY_PRESENCE)
+        self.run('systemctl', '--user', 'restart', AGY_PRESENCE)
         if (self.home / '.config/bugs-relay.json').exists():
             self.run('systemctl', '--user', 'enable', '--now', 'bugs-relay.service')
             self.run('systemctl', '--user', 'restart', 'bugs-relay.service')
@@ -159,9 +164,13 @@ class Installer:
         if claude_settings:
             merge_hooks(Path(claude_settings), hooks)
             self.out('Claude Code hooks written to %s. Restart or resume the session to load them.' % claude_settings)
-        else:
+        elif not agy_hooks_path:
             self.out('Claude Code hooks, for a settings file or --claude-settings:')
             self.out(json.dumps(dict(hooks=hooks), indent=2))
+        if agy_hooks_path:
+            ahooks = agy_hooks(self.home / '.local/share/bugs-relay' / AGY_HOOK, host, connection)
+            merge_agy_hooks(Path(agy_hooks_path), ahooks)
+            self.out('Antigravity hooks written to %s.' % agy_hooks_path)
         self.save_record(dict(self.record(), agent=dict(host=host, connection=connection)))
 
     # Lifecycle
@@ -239,6 +248,7 @@ class Installer:
             overlay=self.run('systemctl', '--user', 'is-active', 'bugs-overlay.service', check=False).stdout.strip(),
             relay=self.run('systemctl', '--user', 'is-active', 'bugs-relay.service', check=False).stdout.strip(),
             presence=self.run('systemctl', '--user', 'is-active', PRESENCE, check=False).stdout.strip(),
+            agy_presence=self.run('systemctl', '--user', 'is-active', AGY_PRESENCE, check=False).stdout.strip(),
         ), indent=2))
 
 
@@ -271,6 +281,28 @@ def merge_hooks(path, hooks):
     temporary.replace(path)
 
 
+def agy_hooks(script, host, connection):
+    base = 'python3 %s --connection %s%s --event ' % (script, connection, ' --host ' + host if host else '')
+    command = lambda event, timeout: dict(type='command', command=base + event, timeout=timeout)
+    return {
+        'SessionStart': [command('session-start', 30)],
+        'PreInvocation': [command('pre-invocation', 30)],
+        'Stop': [command('stop', 60)],
+    }
+
+
+def merge_agy_hooks(path, hooks):
+    """Replace the 'bugs' named hook in Antigravity hooks.json and keep every other hook."""
+    config = json.loads(path.read_text()) if path.exists() else {}
+    config['bugs'] = hooks
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + '.bugs-new')
+    temporary.write_text(json.dumps(config, indent=2) + '\n')
+    if path.exists():
+        temporary.chmod(path.stat().st_mode & 0o777)
+    temporary.replace(path)
+
+
 def main(argv=None, installer=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='command', required=True)
@@ -280,10 +312,11 @@ def main(argv=None, installer=None):
     agent.add_argument('--host', default='', help='SSH alias of the overlay machine; empty for this machine')
     agent.add_argument('--connection', default='default')
     agent.add_argument('--claude-settings', help='Claude Code settings file to merge the hooks into')
+    agent.add_argument('--agy-hooks', help='Antigravity hooks.json file to merge the bugs hook into')
     args = p.parse_args(argv)
     installer = installer or Installer()
     if args.command == 'agent':
-        installer.agent(args.host, args.connection, args.claude_settings)
+        installer.agent(args.host, args.connection, args.claude_settings, args.agy_hooks)
     else:
         getattr(installer, args.command)()
     return 0

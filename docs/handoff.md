@@ -94,6 +94,14 @@ install from the public repository with `omarchy plugin add`.
   earlier hashes (`~/.local/state/bugs-shoot/20261124T054030Z/`), and the theme
   is Tokyo Night again.
 
+- 2026-12-09, Antigravity (`agy`) adapter: added `antigravity` to
+  `src/bugs_connections.py`, added `src/bridge/bugs_agy_hook.py` (`SessionStart`,
+  `PreInvocation`, `Stop`, explicit `--event attach`, and `presence` tailing
+  visible `PLANNER_RESPONSE` replies from `transcript.jsonl`), added
+  `packaging/bugs-agy-presence.service`, `packaging/antigravity/hooks.example.json`,
+  and `--agy-hooks` support in `install.py`, with unit fixtures in
+  `tests/test_agy_hook.py`.
+
 ## Open work
 
 1. Observe an idle Claude Code session woken by the watcher.

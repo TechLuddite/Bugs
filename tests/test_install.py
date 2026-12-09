@@ -142,6 +142,8 @@ class Install(unittest.TestCase):
         self.assertFalse(fake.ran('systemctl', '--user', 'enable', '--now', 'bugs-relay.service'))
         self.assertTrue(fake.ran('systemctl', '--user', 'enable', '--now', 'bugs-claude-presence.service'))
         self.assertTrue((self.home / '.config/systemd/user/bugs-claude-presence.service').is_file())
+        self.assertTrue(fake.ran('systemctl', '--user', 'enable', '--now', 'bugs-agy-presence.service'))
+        self.assertTrue((self.home / '.config/systemd/user/bugs-agy-presence.service').is_file())
         printed = json.loads(self.output[-1])
         self.assertIn('--connection claude --host odin2 --event watch', printed['hooks']['Stop'][0]['hooks'][1]['command'])
         (self.home / '.config/bugs-relay.json').write_text('{}')
@@ -170,6 +172,18 @@ class Install(unittest.TestCase):
         self.assertEqual(stop.count('notify-send done'), 1)
         self.assertEqual(sum('bugs_claude_hook' in c for c in stop), 2)
         self.assertFalse(any('/x/' in c for c in stop))
+
+    def test_agy_hook_merge_keeps_other_hooks_and_replaces_bugs_hook(self):
+        path = self.home / 'hooks.json'
+        path.write_text(json.dumps(dict(lint=dict(PostToolUse=[dict(matcher='run_command', hooks=[])]),
+                                        bugs=dict(Stop=[dict(type='command', command='old')]))))
+        hooks = install.agy_hooks('/h/bugs_agy_hook.py', 'odin2', 'agy')
+        install.merge_agy_hooks(path, hooks)
+        merged = json.loads(path.read_text())
+        self.assertIn('lint', merged)
+        self.assertEqual(sorted(merged['bugs'].keys()), ['PreInvocation', 'SessionStart', 'Stop'])
+        self.assertIn('--connection agy --host odin2 --event pre-invocation',
+                      merged['bugs']['PreInvocation'][0]['command'])
 
     def test_repository_root_is_a_valid_plugin(self):
         manifest = json.loads((ROOT / 'manifest.json').read_text())

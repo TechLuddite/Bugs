@@ -53,6 +53,15 @@ class Config(unittest.TestCase):
         self.write(dict(version=1, connections=[dict(id='portal', name=' Portal ', color='#D97A4A')]))
         self.assertEqual(conn.load(self.path), [dict(id='portal', name='Portal', color='#d97a4a', agent='other')])
 
+    def test_antigravity_agent_and_alphabetical_three_harness_config(self):
+        three = [
+            dict(id='agy', name='Desktop Antigravity', color='#58a6ff', agent='antigravity'),
+            dict(id='claude', name='Desktop Claude', color='#d97a4a', agent='claude-code'),
+            dict(id='default', name='Desktop Codex', color='#4a90d9', agent='codex'),
+        ]
+        self.write(dict(version=1, connections=three))
+        self.assertEqual(conn.load(self.path), three)
+
     def test_rejects_bad_configs(self):
         good = dict(id='a', name='A')
         bad = [
