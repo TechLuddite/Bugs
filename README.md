@@ -12,7 +12,7 @@
   <img alt="Hyprland on Wayland" src="https://img.shields.io/badge/Hyprland-Wayland-58e1ff">
   <img alt="QML" src="https://img.shields.io/badge/QML-Qt%206-41cd52?logo=qt&logoColor=white">
   <img alt="Python 3" src="https://img.shields.io/badge/Python-3-3776ab?logo=python&logoColor=white">
-  <img alt="Agents: Claude Code and Codex" src="https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex-d97a4a">
+  <img alt="Agents: Antigravity, Claude Code and Codex" src="https://img.shields.io/badge/agents-Antigravity%20%7C%20Claude%20Code%20%7C%20Codex-d97a4a">
 </p>
 
 <p align="center">
@@ -91,11 +91,12 @@ The overlay's machine lists its connections in `~/.config/bugs/connections.json`
 
 ```json
 {"version": 1, "connections": [
-  {"id": "default", "name": "Desktop Codex", "color": "#4a90d9", "agent": "codex"},
-  {"id": "portal", "name": "Portal Claude", "color": "#d97a4a", "agent": "claude-code"}]}
+  {"id": "agy", "name": "Antigravity", "color": "#58a6ff", "agent": "antigravity"},
+  {"id": "claude", "name": "Claude", "color": "#d97a4a", "agent": "claude-code"},
+  {"id": "default", "name": "Codex", "color": "#4a90d9", "agent": "codex"}]}
 ```
 
-`agent` is `codex`, `claude-code` or `other`. Reports share one store and each
+`agent` is `antigravity`, `claude-code`, `codex` or `other`. Reports share one store and each
 records its connection. Every connection has its own conversation feed,
 acknowledgments, topic answers, status file and answer file. The id `default`
 keeps the original single-connection paths, so an existing installation needs
@@ -169,6 +170,27 @@ The agent posts progress and questions with
 `~/.local/state/bugs-claude/<connection>.json`. A hook failure prints one line
 on stderr and exits 0, so it never stops the session.
 
+## Antigravity (`agy`)
+
+`src/bridge/bugs_agy_hook.py` connects Antigravity CLI sessions through
+lifecycle hooks (`~/.gemini/config/hooks.json`, example in
+[packaging/antigravity/hooks.example.json](packaging/antigravity/hooks.example.json)),
+explicit session attachment (`--event attach`), and the `bugs-agy-presence`
+service:
+
+| Event | What it does |
+| --- | --- |
+| `SessionStart` | Starts the delivery window on first use, records the `agy` process and transcript path, and injects waiting messages via `injectSteps` |
+| `PreInvocation` | Marks the connection working and injects waiting messages or answers before the next model call |
+| `Stop` | Keeps the turn going (`decision: "continue"`) when a message is waiting; otherwise posts the latest visible `PLANNER_RESPONSE` reply from `transcript.jsonl` and marks the connection idle |
+| `presence` | `bugs-agy-presence.service` keeps the heartbeat fresh while the recorded `agy` process is alive and tails new visible replies from `transcript.jsonl` without claiming messages |
+
+Only visible `PLANNER_RESPONSE` content reaches the overlay; thinking blocks,
+tool calls and tool outputs are omitted. Run `./install.py agent --host <alias>
+--connection agy --agy-hooks ~/.gemini/config/hooks.json` to install hooks and
+the presence service. To attach an already-running session immediately, run
+`bugs_agy_hook.py --event attach --host <alias> --connection agy`.
+
 ## Install
 
 The repository root is an Omarchy plugin (`manifest.json`, entry point
@@ -225,7 +247,7 @@ never removed.
 ## Checks
 
 ```sh
-PYTHONPATH=src/bridge python3 -m unittest tests/test_status.py tests/test_reports.py tests/test_bridge.py tests/test_attachment.py tests/test_connections.py tests/test_claude_hook.py tests/test_install.py
+PYTHONPATH=src/bridge python3 -m unittest tests/test_status.py tests/test_reports.py tests/test_bridge.py tests/test_attachment.py tests/test_connections.py tests/test_claude_hook.py tests/test_agy_hook.py tests/test_install.py
 ```
 
 75 pure fixtures pass as of 2026-11-23. The QML fixture runs the real overlay on

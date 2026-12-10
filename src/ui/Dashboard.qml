@@ -70,11 +70,10 @@ Item {
   Component.onCompleted: if (enabledByUser) listConnections.running = true
   readonly property bool bridgeFresh: !!conversation.heartbeat && clock - conversation.heartbeat < 20
   readonly property bool statusFresh: !!state.updated_at && clock - state.updated_at < 90
-  readonly property string headingTitle: "Bugs"
-  // "next-turn": the session is open but idle with no watcher, so a message waits for its next prompt.
   readonly property bool waitsForTurn: bridgeFresh && conversation.delivery === "next-turn"
-  readonly property string headingTagline: currentName + (!bridgeFresh ? " offline · messages queued" :
-    waitsForTurn ? " connected · idle, delivers on next prompt" : " connected · updates below")
+  readonly property string headingTitle: ({idle: "Ready for work", working: "Working", action: "Waiting for input", pause: "Paused", offline: "Disconnected"})[kind] || "Working"
+  readonly property string headingTagline: currentName + (!bridgeFresh ? " · offline, queued" :
+    waitsForTurn ? " · idle, delivers on next prompt" : " · connected")
   property bool expanded: false
   property bool confirmingClose: false
   readonly property bool composing: report.editing
@@ -475,24 +474,35 @@ Item {
               }
             }
           }
-          Flow {
+          Row {
             objectName: "connectionSelector"
             visible: root.multipleConnections && !root.composing
             width: parent.width
-            spacing: Theme.Style.spacing.sm
+            spacing: Theme.Style.spacing.xs
             Repeater {
               model: root.multipleConnections ? root.connections : []
-              Row {
+              Ui.Button {
                 required property var modelData
-                spacing: Theme.Style.spacing.xs
-                Ui.Button {
-                  objectName: "connectionButton-" + modelData.id
-                  text: modelData.name + (root.needsYou(modelData.id) && modelData.id !== root.currentConnection ? " ?" : "")
-                  foreground: Theme.Color.popups.text
-                  bordered: true
-                  selected: modelData.id === root.currentConnection
-                  enabled: !report.busy && !feedRespond.running
-                  onClicked: root.selectConnection(modelData.id)
+                objectName: "connectionButton-" + modelData.id
+                width: root.connections.length <= 4
+                  ? Math.max(implicitWidth, (details.width - Theme.Style.spacing.xs * Math.max(0, root.connections.length - 1)) / Math.max(1, root.connections.length))
+                  : implicitWidth
+                text: modelData.name + (root.needsYou(modelData.id) && modelData.id !== root.currentConnection ? " ?" : "")
+                foreground: Theme.Color.popups.text
+                bordered: true
+                selected: modelData.id === root.currentConnection
+                enabled: !report.busy && !feedRespond.running
+                onClicked: root.selectConnection(modelData.id)
+                Rectangle {
+                  visible: !!modelData.color
+                  width: 6
+                  height: 6
+                  radius: 3
+                  anchors.left: parent.left
+                  anchors.leftMargin: Theme.Style.spacing.sm
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: root.needsYou(modelData.id) ? root.signals.action : (modelData.color || Theme.Color.accent)
+                  opacity: modelData.id === root.currentConnection ? 1 : 0.7
                 }
               }
             }
@@ -508,24 +518,38 @@ Item {
             onDestinationChosen: id => root.selectConnection(id)
             onFinished: root.expanded = root.reportPreviousExpanded
           }
-          Label {
-            objectName: "workHeading"
+          Ui.BorderSurface {
             visible: !root.composing
             width: parent.width
-            text: root.headingTitle
-            font.pixelSize: Theme.Style.font.body
-            font.bold: true
-            wrapMode: Text.NoWrap
-            elide: Text.ElideRight
-          }
-          Label {
-            objectName: "workTagline"
-            visible: !root.composing
-            width: parent.width
-            text: root.headingTagline
-            font.pixelSize: Theme.Style.font.caption
-            wrapMode: Text.NoWrap
-            elide: Text.ElideRight
+            height: summaryStrip.implicitHeight + Theme.Style.spacing.sm * 2
+            radius: Theme.Style.cornerRadius
+            color: root.cardFill
+            borderSpec: Theme.Border.surfaceSpec("popups", "border", Theme.Color.popups.border, Theme.Style.normalBorderWidth)
+            Column {
+              id: summaryStrip
+              x: Theme.Style.spacing.md
+              y: Theme.Style.spacing.sm
+              width: parent.width - Theme.Style.spacing.md * 2
+              spacing: 2
+              Label {
+                objectName: "workHeading"
+                width: parent.width
+                text: root.headingTitle
+                font.pixelSize: Theme.Style.font.body
+                font.bold: true
+                wrapMode: Text.NoWrap
+                elide: Text.ElideRight
+              }
+              Label {
+                objectName: "workTagline"
+                width: parent.width
+                text: root.headingTagline
+                opacity: 0.78
+                font.pixelSize: Theme.Style.font.caption
+                wrapMode: Text.NoWrap
+                elide: Text.ElideRight
+              }
+            }
           }
           Repeater {
             model: root.composing ? [] : root.feedMessages
@@ -590,7 +614,7 @@ Item {
             }
           }
           Label { visible: !root.composing && root.feedReplyError !== ""; width: parent.width; text: root.feedReplyError; font.pixelSize: Theme.Style.font.caption }
-          Ui.PanelSeparator { visible: !root.composing; foreground: Theme.Color.popups.text }
+          Ui.PanelSeparator { visible: !root.composing && (root.state.instructions || (root.state.choices || []).length > 0); foreground: Theme.Color.popups.text }
           Label {
             width: parent.width
             visible: !root.composing && text !== ""
@@ -616,7 +640,13 @@ Item {
               }
             }
           }
-          Label { width: parent.width; text: "Hold and drag the status badge to move"; font.pixelSize: Theme.Style.font.caption }
+          Label {
+            visible: !root.composing && root.feedMessages.length === 0
+            width: parent.width
+            opacity: 0.55
+            text: "No pending updates · hold status badge to drag"
+            font.pixelSize: Theme.Style.font.caption
+          }
         }
       }
     }

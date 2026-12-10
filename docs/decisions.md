@@ -37,6 +37,7 @@ The maintainer chose these on 2026-11-10 when the release scope was set.
 | Date | Question | Options considered | Choice | Reason and consequence |
 | --- | --- | --- | --- | --- |
 | 2026-11-12 | Claude Code connection between turns | Accept queueing after the watcher expires (O1), wake the session with a keepalive turn every 55 minutes (O2), a native push channel into the session (O3) | O1, with a presence service | The maintainer keeps one Claude Code and one Codex session open on the desktop and opens the overlay on the Portal when needed. `bugs-claude-presence` keeps the connection shown as connected while the Claude Code process runs, and the overlay says when a message waits for the next prompt. O2 spends a model turn per hour and O3 is unverified, so both wait. Test: an idle session past 3300 s stays connected and shows the waiting state, and closing it shows offline. |
+| 2026-12-09 | Antigravity (`agy`) adapter | Lifecycle hooks (`SessionStart`, `PreInvocation`, `Stop`) plus `bugs-agy-presence` tailing visible `PLANNER_RESPONSE` replies (O1), transcript-only polling without hooks (O2) | O1, with explicit `--event attach` | Antigravity hooks run synchronously (`injectSteps` and `Stop` `decision: "continue"`) with no async idle watcher. Pairing hooks with `bugs-agy-presence` gives live delivery during turns, automatic continuation on stop, live presence and reply streaming for already-running sessions via `--event attach`, and `next-turn` queuing while idle without leaking thinking or tool output. |
 
 ## Open decisions
 

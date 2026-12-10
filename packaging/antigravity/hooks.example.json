@@ -1,0 +1,25 @@
+{
+  "bugs": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ~/.local/share/bugs-relay/bugs_agy_hook.py --connection agy --host odin2 --event session-start",
+        "timeout": 30
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ~/.local/share/bugs-relay/bugs_agy_hook.py --connection agy --host odin2 --event pre-invocation",
+        "timeout": 30
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ~/.local/share/bugs-relay/bugs_agy_hook.py --connection agy --host odin2 --event stop",
+        "timeout": 60
+      }
+    ]
+  }
+}

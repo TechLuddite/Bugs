@@ -16,6 +16,9 @@ First release.
   for idle sessions.
 - Codex relay to one conversation per connection over the Codex app-server
   control socket, with delivery receipts and replies grouped by turn.
+- Antigravity (`agy`) harness adapter (`antigravity` agent type) with session
+  hooks (`hooks/antigravity/`), presence service, and compact alphabetical
+  harness switcher (`Antigravity`, `Claude`, `Codex`) in `Dashboard.qml`.
 - Optional topic rules in `~/.config/bugs/topics.json` for grouping the feed.
 - Collapse sits beside End in the header and also works while a message is
   open, keeping its text. The End confirmation replaces the two buttons in
